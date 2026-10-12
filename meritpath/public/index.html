@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MeritPath — Merit-Based Scholarships</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --gold:#f5c542; --dark:#0a0a12; --dark2:#12121e;
+    --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#e2e8f0; --muted:#94a3b8; --success:#34d399;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(124,58,237,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.05) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+  .bg-glow{position:fixed;top:-150px;left:50%;transform:translateX(-50%);width:800px;height:500px;background:radial-gradient(ellipse,rgba(124,58,237,0.2) 0%,transparent 70%);pointer-events:none;z-index:0;}
+
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.3rem 3rem;background:rgba(10,10,18,0.75);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);}
+  .logo{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-cta{display:flex;gap:0.9rem;}
+  .btn{padding:0.7rem 1.5rem;border-radius:10px;font-weight:600;font-size:0.9rem;cursor:pointer;text-decoration:none;transition:all 0.25s;display:inline-flex;align-items:center;gap:0.4rem;}
+  .btn-ghost{color:var(--text);border:1.5px solid rgba(255,255,255,0.14);background:transparent;}
+  .btn-ghost:hover{border-color:var(--accent2);color:var(--accent2);}
+  .btn-solid{background:linear-gradient(135deg,var(--accent),#6d28d9);color:#fff;box-shadow:0 6px 20px rgba(124,58,237,0.4);}
+  .btn-solid:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(124,58,237,0.55);}
+
+  .hero{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:6rem 2rem 4rem;text-align:center;}
+  .hero-badge{display:inline-block;padding:0.5rem 1.1rem;border-radius:50px;background:rgba(245,197,66,0.1);border:1px solid rgba(245,197,66,0.25);color:var(--gold);font-size:0.82rem;font-weight:600;margin-bottom:1.8rem;letter-spacing:0.03em;}
+  h1{font-family:'Playfair Display',serif;font-size:3.4rem;font-weight:900;line-height:1.15;margin-bottom:1.3rem;}
+  h1 span{background:linear-gradient(135deg,var(--gold),#fb923c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .hero-sub{color:var(--muted);font-size:1.1rem;line-height:1.7;max-width:600px;margin:0 auto 2.5rem;}
+  .hero-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+  .btn-lg{padding:1rem 2.2rem;font-size:1rem;border-radius:12px;}
+
+  .stats{position:relative;z-index:1;max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:0 2rem 5rem;}
+  .stat{text-align:center;}
+  .stat-num{font-family:'Playfair Display',serif;font-size:2.1rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .stat-label{color:var(--muted);font-size:0.8rem;margin-top:0.3rem;}
+
+  .features{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:2rem 2rem 6rem;}
+  .section-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;text-align:center;margin-bottom:0.6rem;}
+  .section-sub{text-align:center;color:var(--muted);margin-bottom:3rem;}
+  .feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.3rem;}
+  .feat-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:2rem;transition:all 0.3s;}
+  .feat-card:hover{transform:translateY(-4px);border-color:rgba(124,58,237,0.3);}
+  .feat-icon{font-size:1.8rem;margin-bottom:1rem;}
+  .feat-title{font-weight:700;margin-bottom:0.5rem;}
+  .feat-desc{color:var(--muted);font-size:0.88rem;line-height:1.6;}
+
+  .tiers-section{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 2rem 6rem;}
+  .tiers-table{width:100%;border-collapse:collapse;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:16px;overflow:hidden;}
+  .tiers-table th{font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding:1rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.07);background:rgba(255,255,255,0.02);}
+  .tiers-table td{padding:0.9rem 1rem;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.9rem;}
+  .tiers-table tr:last-child td{border-bottom:none;}
+  .badge{padding:0.25rem 0.7rem;border-radius:50px;font-size:0.75rem;font-weight:700;display:inline-block;}
+
+  .cta{position:relative;z-index:1;max-width:700px;margin:0 auto;padding:0 2rem 6rem;text-align:center;}
+  .cta-box{background:linear-gradient(135deg,rgba(124,58,237,0.16),rgba(245,197,66,0.06));border:1px solid rgba(124,58,237,0.25);border-radius:24px;padding:3rem 2rem;}
+  .cta-box h2{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;margin-bottom:0.8rem;}
+  .cta-box p{color:var(--muted);margin-bottom:1.8rem;}
+
+  footer{position:relative;z-index:1;text-align:center;padding:2rem;color:var(--muted);font-size:0.82rem;border-top:1px solid rgba(255,255,255,0.05);}
+
+  @media(max-width:700px){
+    nav{padding:1rem 1.3rem;}
+    h1{font-size:2.3rem;}
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .hero{padding:4rem 1.3rem 3rem;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+
+<nav>
+  <div class="logo">MeritPath</div>
+  <div class="nav-cta" style="align-items:center;">
+    <a href="/govt-schemes" class="btn btn-ghost" style="border:none;padding:0.7rem 0.4rem;">Govt. Schemes</a>
+    <a href="/auth" class="btn btn-ghost">Sign In</a>
+    <a href="/auth" class="btn btn-solid">Register →</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">⚖️ 100% Merit-Based · No Bias</div>
+  <h1>Your Merit.<br><span>Your Scholarship.</span></h1>
+  <p class="hero-sub">MeritPath calculates your scholarship purely from your academic performance and extracurricular achievements — transparent tiers, real percentages, no hidden criteria.</p>
+  <div class="hero-actions">
+    <a href="/auth" class="btn btn-solid btn-lg">Get Started →</a>
+    <a href="#tiers" class="btn btn-ghost btn-lg">View Scholarship Tiers</a>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num">8</div><div class="stat-label">Scholarship Tiers</div></div>
+  <div class="stat"><div class="stat-num">100%</div><div class="stat-label">Max Coverage</div></div>
+  <div class="stat"><div class="stat-num">+5%</div><div class="stat-label">Max Bonus</div></div>
+  <div class="stat"><div class="stat-num">₹1.2L</div><div class="stat-label">Top Annual Award</div></div>
+</div>
+
+<section class="features">
+  <div class="section-title">How It Works</div>
+  <div class="section-sub">Three simple steps from registration to your scholarship dashboard</div>
+  <div class="feat-grid">
+    <div class="feat-card">
+      <div class="feat-icon">📝</div>
+      <div class="feat-title">1. Register &amp; Sign In</div>
+      <div class="feat-desc">Create your account in seconds. Your data is stored securely and persists across sessions.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">🎓</div>
+      <div class="feat-title">2. Complete Your Profile</div>
+      <div class="feat-desc">Enter your academic details, CGPA, and extracurricular achievements — nothing else is asked.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">3. View Your Dashboard</div>
+      <div class="feat-desc">Instantly see your scholarship tier, percentage, bonus, and estimated annual award amount.</div>
+    </div>
+  </div>
+</section>
+
+<section class="tiers-section" id="tiers">
+  <div class="section-title">Scholarship Tiers</div>
+  <div class="section-sub">Based entirely on CGPA, with bonus points for verified extracurricular achievement</div>
+  <table class="tiers-table">
+    <thead><tr><th>Tier</th><th>CGPA Required</th><th>Scholarship</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge" style="background:#a78bfa22;color:#a78bfa">Platinum Scholar</span></td><td>9.5 – 10.0</td><td>100%</td></tr>
+      <tr><td><span class="badge" style="background:#fbbf2422;color:#fbbf24">Gold Scholar</span></td><td>9.0 – 9.49</td><td>90%</td></tr>
+      <tr><td><span class="badge" style="background:#94a3b822;color:#94a3b8">Silver Scholar</span></td><td>8.5 – 8.99</td><td>75%</td></tr>
+      <tr><td><span class="badge" style="background:#34d39922;color:#34d399">Merit Excellence</span></td><td>8.0 – 8.49</td><td>60%</td></tr>
+      <tr><td><span class="badge" style="background:#60a5fa22;color:#60a5fa">Merit Honor</span></td><td>7.5 – 7.99</td><td>45%</td></tr>
+      <tr><td><span class="badge" style="background:#fb923c22;color:#fb923c">Merit Award</span></td><td>7.0 – 7.49</td><td>30%</td></tr>
+      <tr><td><span class="badge" style="background:#f472b622;color:#f472b6">Merit Support</span></td><td>6.0 – 6.99</td><td>15%</td></tr>
+      <tr><td><span class="badge" style="background:#ef444422;color:#ef4444">Not Eligible</span></td><td>Below 6.0</td><td>0%</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="features" style="padding-top:0;">
+  <div class="section-title">Beyond Merit</div>
+  <div class="section-sub">Two more programs stack on top of your merit tier — awarded automatically if you qualify</div>
+  <div class="feat-grid">
+    <div class="feat-card">
+      <div class="feat-icon">🏅</div>
+      <div class="feat-title">Sports Excellence Bonus</div>
+      <div class="feat-desc">District, state, national or international-level achievement adds +1% to +8% on top of your merit tier — verified by the certificate you upload.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">🤝</div>
+      <div class="feat-title">Government Scheme Bonus</div>
+      <div class="feat-desc">SC / ST / OBC students with family income under ₹2.5 lakh/year get an additional +5%, verified against your category and income certificates.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon">🏛️</div>
+      <div class="feat-title">External Government Schemes</div>
+      <div class="feat-desc">MeritPath isn't your only option — see our curated list of active National Scholarship Portal (NSP) and AICTE schemes you may also qualify for.</div>
+      <div style="margin-top:1rem;"><a href="/govt-schemes" style="color:var(--accent2);font-size:0.85rem;font-weight:600;text-decoration:none;">Browse government schemes →</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="cta-box">
+    <h2>Ready to check your scholarship?</h2>
+    <p>Takes less than two minutes to register and complete your profile.</p>
+    <a href="/auth" class="btn btn-solid btn-lg">Create Your Account →</a>
+  </div>
+</section>
+
+<footer>MeritPath — Merit-Based Scholarship System. Built for academic excellence, judged on merit alone.
+  <div style="margin-top:0.6rem;"><a href="/admin-login" style="color:var(--muted);text-decoration:none;font-size:0.78rem;">Admin Login →</a></div>
+</footer>
+</body>
+</html>

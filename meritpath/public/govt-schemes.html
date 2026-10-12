@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MeritPath — Government Scholarship Schemes</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --gold:#f5c542; --dark:#0a0a12; --dark2:#12121e;
+    --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#e2e8f0; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171; --warn:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 3rem;background:rgba(10,10,18,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);}
+  .logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .back-link{color:var(--muted);font-size:0.86rem;text-decoration:none;}
+  .back-link:hover{color:var(--accent2);}
+
+  .main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:2.5rem 1.5rem 5rem;}
+  .page-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;margin-bottom:0.5rem;}
+  .page-sub{color:var(--muted);font-size:0.95rem;margin-bottom:1rem;line-height:1.6;}
+
+  .notice{background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.25);border-radius:14px;padding:1rem 1.3rem;font-size:0.84rem;color:#fde68a;margin-bottom:2.2rem;line-height:1.55;}
+  .notice strong{color:#fff;}
+
+  .scheme-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:1.6rem 1.8rem;margin-bottom:1.3rem;}
+  .scheme-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.5rem;}
+  .scheme-name{font-family:'Playfair Display',serif;font-size:1.22rem;font-weight:700;}
+  .scheme-tag{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;padding:0.3rem 0.7rem;border-radius:50px;white-space:nowrap;}
+  .tag-central{background:rgba(96,165,250,0.15);color:#60a5fa;}
+  .tag-technical{background:rgba(167,139,250,0.15);color:#a78bfa;}
+  .tag-social{background:rgba(52,211,153,0.15);color:#34d399;}
+  .scheme-by{color:var(--muted);font-size:0.8rem;margin-bottom:0.9rem;}
+  .scheme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.9rem;margin-bottom:1rem;}
+  .scheme-fact-label{font-size:0.68rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:0.15rem;}
+  .scheme-fact-val{font-size:0.9rem;font-weight:600;}
+  .scheme-desc{color:#cbd5e1;font-size:0.87rem;line-height:1.6;margin-bottom:1rem;}
+  .scheme-link{display:inline-block;padding:0.55rem 1.1rem;background:rgba(124,58,237,0.14);color:var(--accent2);border:1px solid rgba(124,58,237,0.3);border-radius:9px;font-size:0.82rem;font-weight:600;text-decoration:none;}
+  .scheme-link:hover{background:rgba(124,58,237,0.24);}
+
+  .footnote{color:var(--muted);font-size:0.8rem;line-height:1.6;margin-top:2rem;text-align:center;}
+
+  .filter-bar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:0.7rem;margin-bottom:1rem;}
+  @media(max-width:860px){.filter-bar{grid-template-columns:1fr 1fr;}}
+  .filter-bar input,.filter-bar select{background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:0.65rem 0.85rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;width:100%;}
+  .filter-bar select option{background:#14141f;}
+  .filter-actions{display:flex;gap:0.6rem;align-items:center;margin-bottom:1.4rem;flex-wrap:wrap;}
+  .f-btn{padding:0.6rem 1.1rem;border-radius:10px;font-weight:600;font-size:0.82rem;cursor:pointer;font-family:'DM Sans',sans-serif;border:1px solid rgba(124,58,237,0.35);background:rgba(124,58,237,0.14);color:var(--accent2);}
+  .f-btn.ghost{background:none;border-color:rgba(255,255,255,0.15);color:var(--muted);}
+  .result-count{color:var(--muted);font-size:0.8rem;margin-left:auto;}
+  .status-pill{display:inline-block;padding:0.2rem 0.65rem;border-radius:50px;font-size:0.68rem;font-weight:700;margin-left:0.5rem;}
+  .pill-open{background:rgba(52,211,153,0.12);color:#34d399;}
+  .pill-soon{background:rgba(251,191,36,0.14);color:#fbbf24;}
+  .pill-closed{background:rgba(248,113,113,0.14);color:#f87171;}
+  .scheme-card.expired{opacity:0.5;}
+  .reco-box{background:rgba(124,58,237,0.07);border:1px solid rgba(124,58,237,0.25);border-radius:16px;padding:1.2rem 1.4rem;margin-bottom:1.6rem;display:none;}
+  .reco-box h3{font-size:0.95rem;margin-bottom:0.2rem;}
+  .reco-sub{color:var(--muted);font-size:0.78rem;margin-bottom:0.9rem;}
+  .reco-item{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:0.6rem 0;border-top:1px solid rgba(255,255,255,0.06);font-size:0.85rem;}
+  .reco-why{color:var(--muted);font-size:0.74rem;margin-top:0.15rem;}
+  .match-badge{background:rgba(52,211,153,0.14);color:#34d399;border-radius:50px;padding:0.2rem 0.7rem;font-size:0.72rem;font-weight:700;white-space:nowrap;}
+  .no-results{display:none;text-align:center;color:var(--muted);padding:2rem;font-size:0.9rem;}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="logo">MeritPath</div>
+  <a href="dashboard.html" class="back-link">← Back to Dashboard</a>
+</nav>
+
+<div class="main">
+  <div class="page-title">Government Scholarship Schemes</div>
+  <p class="page-sub">Beyond MeritPath's own scholarship, the Government of India runs dozens of scholarship schemes for students — most of them routed through one portal. Here's a starting list of well-known, currently active schemes worth checking your eligibility for.</p>
+
+  <div class="notice">
+    <strong>These are run by the Government of India, not by MeritPath.</strong> We don't process, verify, or guarantee any application made on these portals — we're just pointing you to them. Amounts, deadlines, and eligibility rules are set by each scheme and change every academic year, so always confirm current details directly on the official site before applying.
+  </div>
+
+
+  <div class="reco-box" id="reco-box">
+    <h3>🤖 Recommended for you</h3>
+    <div class="reco-sub" id="reco-sub">Based on your saved profile.</div>
+    <div id="reco-list"></div>
+  </div>
+
+  <div class="filter-bar">
+    <input id="f-search" placeholder="Search schemes (name, ministry, keyword)..." oninput="applyFilters()"/>
+    <select id="f-category" onchange="applyFilters()">
+      <option value="">Any category</option><option>General</option><option>SC</option><option>ST</option><option>OBC</option><option>Minority</option>
+    </select>
+    <input id="f-income" type="number" min="0" placeholder="Family income (₹/yr)" oninput="applyFilters()"/>
+    <select id="f-course" onchange="applyFilters()">
+      <option value="">Any course</option><option value="technical">Technical / Engineering</option><option value="other">Other courses</option>
+    </select>
+    <select id="f-gender" onchange="applyFilters()">
+      <option value="">Any gender</option><option value="female">Female</option><option value="male">Male / Other</option>
+    </select>
+  </div>
+  <div class="filter-actions">
+    <label style="font-size:0.82rem;color:var(--muted);display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="f-pwd" onchange="applyFilters()"/> Student with disability (40%+)</label>
+    <label style="font-size:0.82rem;color:var(--muted);display:flex;gap:0.4rem;align-items:center;"><input type="checkbox" id="f-hide-closed" checked onchange="applyFilters()"/> Hide closed schemes</label>
+    <button class="f-btn ghost" onclick="resetFilters()">Reset</button>
+    <span class="result-count" id="result-count"></span>
+  </div>
+  <div class="no-results" id="no-results">No schemes match these filters. Try clearing some of them.</div>
+
+  <div class="scheme-card" data-cats="all" data-income="0" data-course="any" data-gender="any" data-pwd="0" data-deadline="2026-10-31">
+    <div class="scheme-head">
+      <div class="scheme-name">National Scholarship Portal (NSP)</div>
+      <span class="scheme-tag tag-central">Central Hub</span>
+    </div>
+    <div class="scheme-by">Ministry of Electronics &amp; Information Technology — the single portal for 140+ central, state, and UGC/AICTE scholarships</div>
+    <div class="scheme-desc">Start here. Instead of applying to each scheme separately, NSP lets you do a One-Time Registration (OTR), then matches you to every scheme you're eligible for based on your category, income, course, and institution — including the ones below. Most schemes on this list are actually applied for through NSP itself.</div>
+    <div class="scheme-grid">
+      <div><div class="scheme-fact-label">Covers</div><div class="scheme-fact-val">Class 1 to PhD</div></div>
+      <div><div class="scheme-fact-label">2026–27 window</div><div class="scheme-fact-val">Jun 1 – Oct 31, 2026</div></div>
+      <div><div class="scheme-fact-label">Helpline</div><div class="scheme-fact-val">0120-6619540</div></div>
+    </div>
+    <a class="scheme-link" href="https://scholarships.gov.in" target="_blank" rel="noopener">Visit scholarships.gov.in →</a>
+  </div>
+
+  <div class="scheme-card" data-cats="all" data-income="450000" data-course="any" data-gender="any" data-pwd="0" data-deadline="2026-10-31">
+    <div class="scheme-head">
+      <div class="scheme-name">Central Sector Scheme of Scholarship (CSSS)</div>
+      <span class="scheme-tag tag-central">Merit-Based</span>
+    </div>
+    <div class="scheme-by">Department of Higher Education, Ministry of Education</div>
+    <div class="scheme-desc">For meritorious students from lower-income families. If you scored in the top 20% (80th percentile) of your board/stream in Class 12 and your family income is within the cap, this covers a chunk of your UG (and later PG) years automatically, renewed yearly as long as you keep clearing exams.</div>
+    <div class="scheme-grid">
+      <div><div class="scheme-fact-label">Eligibility</div><div class="scheme-fact-val">Top 20th percentile, Class 12</div></div>
+      <div><div class="scheme-fact-label">Income cap</div><div class="scheme-fact-val">~₹4.5 lakh/year</div></div>
+      <div><div class="scheme-fact-label">Apply via</div><div class="scheme-fact-val">NSP</div></div>
+    </div>
+    <a class="scheme-link" href="https://scholarships.gov.in" target="_blank" rel="noopener">Apply on NSP →</a>
+  </div>
+
+  <div class="scheme-card" data-cats="all" data-income="800000" data-course="technical" data-gender="female" data-pwd="0" data-deadline="2026-10-31">
+    <div class="scheme-head">
+      <div class="scheme-name">AICTE Pragati Scholarship for Girl Students</div>
+      <span class="scheme-tag tag-technical">Technical Education</span>
+    </div>
+    <div class="scheme-by">All India Council for Technical Education (AICTE)</div>
+    <div class="scheme-desc">For girl students in their first year of an AICTE-approved technical diploma or degree course (engineering, pharmacy, etc). A fixed yearly amount toward tuition, books, and other study costs, renewable for the course duration if you stay eligible.</div>
+    <div class="scheme-grid">
+      <div><div class="scheme-fact-label">Who</div><div class="scheme-fact-val">Girl students, technical courses</div></div>
+      <div><div class="scheme-fact-label">Income cap</div><div class="scheme-fact-val">~₹8 lakh/year</div></div>
+      <div><div class="scheme-fact-label">Apply via</div><div class="scheme-fact-val">NSP</div></div>
+    </div>
+    <a class="scheme-link" href="https://www.aicte-india.org" target="_blank" rel="noopener">Visit AICTE →</a>
+  </div>
+
+  <div class="scheme-card" data-cats="all" data-income="800000" data-course="technical" data-gender="any" data-pwd="1" data-deadline="2026-10-31">
+    <div class="scheme-head">
+      <div class="scheme-name">AICTE Saksham Scholarship</div>
+      <span class="scheme-tag tag-technical">Technical Education</span>
+    </div>
+    <div class="scheme-by">All India Council for Technical Education (AICTE)</div>
+    <div class="scheme-desc">Same structure as Pragati, but for specially-abled students (40%+ disability) in AICTE-approved technical diploma or degree courses. Requires an official disability certificate for verification.</div>
+    <div class="scheme-grid">
+      <div><div class="scheme-fact-label">Who</div><div class="scheme-fact-val">40%+ disability, technical courses</div></div>
+      <div><div class="scheme-fact-label">Apply via</div><div class="scheme-fact-val">NSP</div></div>
+    </div>
+    <a class="scheme-link" href="https://www.aicte-india.org" target="_blank" rel="noopener">Visit AICTE →</a>
+  </div>
+
+  <div class="scheme-card" data-cats="SC,ST,OBC,Minority" data-income="0" data-course="any" data-gender="any" data-pwd="0" data-deadline="2026-10-31">
+    <div class="scheme-head">
+      <div class="scheme-name">Post-Matric Scholarship (SC / ST / OBC / Minority)</div>
+      <span class="scheme-tag tag-social">Social Welfare</span>
+    </div>
+    <div class="scheme-by">Respective State Governments, routed through NSP</div>
+    <div class="scheme-desc">Covers tuition and a maintenance allowance for SC, ST, OBC, and Minority students studying Class 11 onward, including college. Amounts and income limits are set by each state, so they vary — check your state's scheme on NSP for exact numbers.</div>
+    <div class="scheme-grid">
+      <div><div class="scheme-fact-label">Who</div><div class="scheme-fact-val">SC / ST / OBC / Minority</div></div>
+      <div><div class="scheme-fact-label">Apply via</div><div class="scheme-fact-val">NSP (state scheme)</div></div>
+    </div>
+    <a class="scheme-link" href="https://scholarships.gov.in" target="_blank" rel="noopener">Find your state scheme →</a>
+  </div>
+
+  <p class="footnote">This list isn't exhaustive — NSP alone hosts 140+ schemes. If none of these fit, your One-Time Registration on NSP will surface anything else you qualify for based on your actual profile.</p>
+</div>
+
+
+<script>
+  var BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.scheme-card'));
+
+  // ---- Deadline status: marks each scheme Open / Closing soon / Closed automatically ----
+  function deadlineState(card) {
+    var dl = card.getAttribute('data-deadline');
+    if (!dl) return { state: 'open', days: null };
+    var end = new Date(dl + 'T23:59:59');
+    var days = Math.ceil((end - new Date()) / 86400000);
+    if (days < 0) return { state: 'closed', days: days };
+    if (days <= 30) return { state: 'soon', days: days };
+    return { state: 'open', days: days };
+  }
+
+  cards.forEach(function(card) {
+    var s = deadlineState(card);
+    var head = card.querySelector('.scheme-head');
+    var pill = document.createElement('span');
+    pill.className = 'status-pill ' + (s.state === 'closed' ? 'pill-closed' : s.state === 'soon' ? 'pill-soon' : 'pill-open');
+    pill.textContent = s.state === 'closed' ? 'Closed' : s.state === 'soon' ? ('Closes in ' + s.days + ' day' + (s.days === 1 ? '' : 's')) : 'Open';
+    head.appendChild(pill);
+    if (s.state === 'closed') card.classList.add('expired');
+  });
+
+  // ---- Does a scheme match a given student profile? Returns {ok, reasons[]} ----
+  function matchScheme(card, p) {
+    var cats = card.getAttribute('data-cats').split(',');
+    var incomeCap = parseInt(card.getAttribute('data-income'), 10) || 0;
+    var course = card.getAttribute('data-course');
+    var gender = card.getAttribute('data-gender');
+    var needsPwd = card.getAttribute('data-pwd') === '1';
+    var reasons = [];
+
+    if (cats.indexOf('all') === -1) {
+      if (!p.category || cats.indexOf(p.category) === -1) return { ok: false, reasons: [] };
+      reasons.push('Your category (' + p.category + ') is covered');
+    }
+    if (gender === 'female') {
+      if (p.gender !== 'female') return { ok: false, reasons: [] };
+      reasons.push('Open to female students');
+    }
+    if (needsPwd) {
+      if (!p.pwd) return { ok: false, reasons: [] };
+      reasons.push('Open to students with 40%+ disability');
+    }
+    if (course === 'technical') {
+      if (p.course === 'other') return { ok: false, reasons: [] };
+      if (p.course === 'technical') reasons.push('Matches your technical course');
+    }
+    if (incomeCap > 0 && p.income != null && p.income !== '') {
+      if (Number(p.income) > incomeCap) return { ok: false, reasons: [] };
+      reasons.push('Your income is under the ₹' + incomeCap.toLocaleString('en-IN') + ' cap');
+    }
+    return { ok: true, reasons: reasons };
+  }
+
+  // ---- Search & filters ----
+  function applyFilters() {
+    var q = document.getElementById('f-search').value.trim().toLowerCase();
+    var profile = {
+      category: document.getElementById('f-category').value || null,
+      income: document.getElementById('f-income').value,
+      course: document.getElementById('f-course').value || null,
+      gender: document.getElementById('f-gender').value || null,
+      pwd: document.getElementById('f-pwd').checked
+    };
+    var hideClosed = document.getElementById('f-hide-closed').checked;
+    var shown = 0;
+
+    cards.forEach(function(card) {
+      var visible = true;
+      if (q && card.textContent.toLowerCase().indexOf(q) === -1) visible = false;
+      if (hideClosed && deadlineState(card).state === 'closed') visible = false;
+
+      // Only apply a profile filter when the user actually set that control.
+      var cats = card.getAttribute('data-cats').split(',');
+      if (profile.category && cats.indexOf('all') === -1 && cats.indexOf(profile.category) === -1) visible = false;
+      var cap = parseInt(card.getAttribute('data-income'), 10) || 0;
+      if (profile.income !== '' && cap > 0 && Number(profile.income) > cap) visible = false;
+      var course = card.getAttribute('data-course');
+      if (profile.course === 'other' && course === 'technical') visible = false;
+      if (profile.course === 'technical' && course !== 'technical' && course !== 'any') visible = false;
+      var g = card.getAttribute('data-gender');
+      if (profile.gender === 'male' && g === 'female') visible = false;
+      if (card.getAttribute('data-pwd') === '1' && !profile.pwd) visible = false;
+
+      card.style.display = visible ? '' : 'none';
+      if (visible) shown++;
+    });
+
+    document.getElementById('result-count').textContent = shown + ' of ' + cards.length + ' schemes';
+    document.getElementById('no-results').style.display = shown === 0 ? 'block' : 'none';
+  }
+
+  function resetFilters() {
+    ['f-search','f-category','f-income','f-course','f-gender'].forEach(function(id) { document.getElementById(id).value = ''; });
+    document.getElementById('f-pwd').checked = false;
+    document.getElementById('f-hide-closed').checked = true;
+    applyFilters();
+  }
+
+  // ---- Recommendation engine: uses the logged-in student's saved profile ----
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+
+  function loadRecommendations() {
+    var user = JSON.parse(sessionStorage.getItem('user') || '{}');
+    if (!user.email) return; // not signed in: filters still work, just no personalised picks
+    fetch(BASE + '/api/profile/' + encodeURIComponent(user.email))
+      .then(function(res) { return res.ok ? res.json() : Promise.reject(); })
+      .then(function(data) {
+        var p = data.profile;
+        if (!p || !p.cgpa) return;
+        var profile = {
+          category: p.category && p.category !== 'General' ? p.category : 'General',
+          income: p.income,
+          gender: (p.gender || '').toLowerCase() === 'female' ? 'female' : 'other',
+          course: /b\.?e|b\.?tech|engineer|diploma|pharm|computer|it\b/i.test((p.degree || '') + ' ' + (p.branch || '')) ? 'technical' : 'other',
+          pwd: false // we don't collect disability status, so never assume it
+        };
+
+        var scored = [];
+        cards.forEach(function(card) {
+          if (deadlineState(card).state === 'closed') return;
+          var m = matchScheme(card, profile);
+          if (!m.ok) return;
+          // NSP is a hub, not a specific scheme — keep it out of the "best match" ranking
+          var isHub = card.querySelector('.scheme-name').textContent.indexOf('National Scholarship Portal') === 0;
+          if (isHub) return;
+          scored.push({ card: card, reasons: m.reasons, score: m.reasons.length });
+        });
+        scored.sort(function(a, b) { return b.score - a.score; });
+        if (!scored.length) return;
+
+        document.getElementById('reco-sub').textContent = 'Based on your saved profile (' + (profile.category) + ' category, ₹' + Number(profile.income || 0).toLocaleString('en-IN') + ' family income). Always confirm eligibility on the official portal.';
+        document.getElementById('reco-list').innerHTML = scored.slice(0, 4).map(function(s) {
+          var name = s.card.querySelector('.scheme-name').textContent;
+          return '<div class="reco-item"><div><strong>' + esc(name) + '</strong><div class="reco-why">' + esc(s.reasons.join(' · ') || 'No eligibility restrictions we could rule out') + '</div></div><span class="match-badge">Likely match</span></div>';
+        }).join('');
+        document.getElementById('reco-box').style.display = 'block';
+      })
+      .catch(function() { /* recommendations are optional; page works without them */ });
+  }
+
+  applyFilters();
+  loadRecommendations();
+</script>
+</body>
+</html>

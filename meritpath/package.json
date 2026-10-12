@@ -1,0 +1,24 @@
+{
+  "name": "meritpath",
+  "version": "1.0.0",
+  "description": "MeritPath — merit-based scholarship management system (Node.js + Express + MongoDB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/scholarship.test.js && node tests/otp.test.js",
+    "test:email": "node scripts/test-email.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-mongo": "^6.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "express-session": "^1.19.0",
+    "google-auth-library": "^11.2.0",
+    "mongoose": "^8.5.0",
+    "multer": "^2.4.0",
+    "nodemailer": "^10.0.11",
+    "pdfkit": "^0.15.2"
+  }
+}

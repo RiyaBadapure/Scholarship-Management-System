@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MeritPath — Scholarship Application</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --gold:#f5c542; --dark:#0a0a12; --dark2:#12121e;
+    --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#e2e8f0; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 3rem;background:rgba(10,10,18,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);}
+  .logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-name{color:var(--muted);font-size:0.86rem;}
+
+  .main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:2.5rem 1.5rem 4rem;}
+  .page-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;margin-bottom:0.3rem;}
+  .page-sub{color:var(--muted);font-size:0.92rem;margin-bottom:2rem;}
+
+  .section{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:1.8rem;margin-bottom:1.5rem;}
+  .section h3{font-family:'Playfair Display',serif;font-size:1.15rem;margin-bottom:1.2rem;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+  @media(max-width:600px){.grid{grid-template-columns:1fr;}}
+
+  .input-group{margin-bottom:1rem;}
+  label{display:block;font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:0.4rem;letter-spacing:0.03em;text-transform:uppercase;}
+  input, select, textarea{width:100%;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:0.75rem 1rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.92rem;outline:none;transition:all 0.25s;}
+  input:focus, select:focus, textarea:focus{border-color:var(--accent2);background:rgba(124,58,237,0.06);}
+  select option{background:var(--dark2);}
+  textarea{resize:vertical;min-height:70px;}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.8rem 1rem;margin-bottom:1rem;}
+  .toggle-row span{font-size:0.88rem;}
+  .switch{position:relative;width:44px;height:24px;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:rgba(255,255,255,0.15);border-radius:24px;cursor:pointer;transition:0.25s;}
+  .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.25s;}
+  input:checked + .slider{background:var(--accent);}
+  input:checked + .slider:before{transform:translateX(20px);}
+
+  .cgpa-preview{margin-top:0.3rem;padding:0.6rem 0.9rem;border-radius:8px;font-size:0.82rem;display:none;}
+
+  .doc-item{border:1.5px solid rgba(255,255,255,0.08);border-radius:12px;padding:1rem 1.1rem;margin-bottom:0.8rem;}
+  .doc-item.required{border-color:rgba(124,58,237,0.25);}
+  .doc-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.6rem;gap:0.8rem;}
+  .doc-label{font-weight:600;font-size:0.9rem;}
+  .doc-desc{color:var(--muted);font-size:0.78rem;margin-top:0.2rem;}
+  .doc-req{font-size:0.68rem;font-weight:700;padding:0.15rem 0.55rem;border-radius:50px;white-space:nowrap;}
+  .doc-req.req{background:rgba(248,113,113,0.12);color:#f87171;}
+  .doc-req.opt{background:rgba(148,163,184,0.15);color:var(--muted);}
+  .doc-req.ok{background:rgba(52,211,153,0.14);color:#34d399;}
+  .doc-req.flag{background:rgba(248,113,113,0.16);color:#f87171;}
+  .doc-item.flagged{border-color:rgba(248,113,113,0.55);background:rgba(248,113,113,0.04);}
+  .doc-item.kept{border-color:rgba(52,211,153,0.3);}
+  .doc-kept{font-size:0.78rem;margin-bottom:0.6rem;color:#6ee7b7;}
+  .doc-kept.flag{color:#fca5a5;}
+  .file-input{font-size:0.82rem;}
+  .file-input input[type=file]{padding:0.5rem;}
+  .file-picked{color:var(--success);font-size:0.78rem;margin-top:0.3rem;display:none;}
+
+  .submit-btn{width:100%;padding:1.05rem;background:linear-gradient(135deg,var(--accent),#6d28d9);color:#fff;border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:1.02rem;font-weight:700;cursor:pointer;transition:all 0.3s;box-shadow:0 6px 20px rgba(124,58,237,0.4);}
+  .submit-btn:hover{transform:translateY(-2px);}
+  .submit-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+
+  .alert{padding:0.9rem 1.2rem;border-radius:10px;font-size:0.88rem;margin-bottom:1.2rem;display:none;}
+  .alert.error{background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:var(--error);display:block;}
+  .alert.success{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);color:var(--success);display:block;}
+  .alert.info{background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);color:#60a5fa;display:block;}
+
+  .loading{display:flex;align-items:center;justify-content:center;height:50vh;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="logo">MeritPath</div>
+  <div class="nav-name" id="nav-name">—</div>
+</nav>
+
+<div class="main" id="app" style="display:none;">
+  <div class="page-title">Scholarship Application</div>
+  <div class="page-sub">Fill in your academic details and upload the required documents to submit your application.</div>
+
+  <div class="alert" id="deadline-banner"></div>
+  <div class="alert" id="alert"></div>
+
+  <form id="app-form">
+    <div class="section">
+      <h3>Personal &amp; Academic Details</h3>
+      <div class="grid">
+        <div class="input-group"><label>Full Name</label><input id="p-name" disabled/></div>
+        <div class="input-group"><label>Date of Birth</label><input type="date" id="p-dob"/></div>
+        <div class="input-group"><label>Gender</label>
+          <select id="p-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+        </div>
+        <div class="input-group"><label>Phone</label><input id="p-phone" placeholder="10-digit number"/></div>
+        <div class="input-group"><label>University / College</label><input id="p-university"/></div>
+        <div class="input-group"><label>Branch / Department</label><input id="p-branch"/></div>
+        <div class="input-group"><label>Year of Study</label>
+          <select id="p-year"><option value="">Select</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </div>
+        <div class="input-group"><label>Degree</label>
+          <select id="p-degree"><option value="">Select</option><option>B.Tech</option><option>B.Sc</option><option>B.Com</option><option>BA</option><option>M.Tech</option><option>Other</option></select>
+        </div>
+        <div class="input-group">
+          <label>CGPA (0-10)</label>
+          <input type="number" id="p-cgpa" step="0.01" min="0" max="10" oninput="previewTier(this.value)"/>
+          <div class="cgpa-preview" id="cgpa-preview"></div>
+        </div>
+        <div class="input-group"><label>Annual Family Income (Rs)</label><input type="number" id="p-income" min="0"/></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Sports &amp; Extracurricular Scholarship Bonus</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin:-0.5rem 0 0.9rem;">Represented a district, state, national, or international level event in sports, arts, or another extracurricular field? It adds directly to your scholarship percentage — upload proof below and it's verified like any other document.</p>
+      <div class="input-group">
+        <label>Highest Level Achieved</label>
+        <select id="p-extra" onchange="toggleExtraFields()">
+          <option value="none">No activity</option>
+          <option value="district">District Level (+1%)</option>
+          <option value="state">State Level (+3%)</option>
+          <option value="national">National Level (+5%)</option>
+          <option value="international">International Level (+8%)</option>
+        </select>
+      </div>
+      <div class="grid" id="extra-fields" style="display:none;">
+        <div class="input-group"><label>Activity / Field</label><input id="p-extra-field" placeholder="e.g. Chess, Athletics, Badminton"/></div>
+        <div class="input-group"><label>Brief Description</label><input id="p-extra-desc" placeholder="e.g. State-level chess champion 2025"/></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Category &amp; Eligibility</h3>
+      <div class="input-group">
+        <label>Category</label>
+        <select id="p-category" onchange="refreshDocChecklist()">
+          <option value="General">General</option>
+          <option value="SC">SC</option>
+          <option value="ST">ST</option>
+          <option value="OBC">OBC</option>
+        </select>
+      </div>
+      <div class="input-group"><label>State of Residence</label><input id="p-state"/></div>
+      <div class="toggle-row">
+        <span>I had a break/gap in my continuous education</span>
+        <label class="switch">
+          <input type="checkbox" id="p-gap" onchange="refreshDocChecklist()"/>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Required Documents</h3>
+      <p style="color:var(--muted);font-size:0.82rem;margin-bottom:1rem;">Accepted formats: PDF, JPG, PNG. Max 5MB per file. The list below updates automatically based on your category and gap answer above.</p>
+      <div id="doc-checklist"><div style="color:var(--muted);font-size:0.85rem;">Loading document requirements...</div></div>
+    </div>
+
+    <button type="button" class="submit-btn" id="submit-btn" onclick="submitApplication()">Submit Application &#8594;</button>
+  </form>
+</div>
+
+<div class="loading" id="loading">Loading your application form...</div>
+
+<script>
+  var BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+  var user = JSON.parse(sessionStorage.getItem('user') || '{}');
+  if (!user.email) window.location.href = 'auth.html';
+
+  var TIERS = [
+    { min: 9.5, tier: 'Platinum Scholar', percent: 100, color: '#a78bfa' },
+    { min: 9.0, tier: 'Gold Scholar', percent: 90, color: '#fbbf24' },
+    { min: 8.5, tier: 'Silver Scholar', percent: 75, color: '#94a3b8' },
+    { min: 8.0, tier: 'Merit Excellence', percent: 60, color: '#34d399' },
+    { min: 7.5, tier: 'Merit Honor', percent: 45, color: '#60a5fa' },
+    { min: 7.0, tier: 'Merit Award', percent: 30, color: '#fb923c' },
+    { min: 6.0, tier: 'Merit Support', percent: 15, color: '#f472b6' },
+    { min: 0,   tier: 'Not Eligible', percent: 0, color: '#ef4444' }
+  ];
+  function previewTier(val) {
+    var cgpa = parseFloat(val);
+    var box = document.getElementById('cgpa-preview');
+    if (!isFinite(cgpa) || cgpa < 0 || cgpa > 10) { box.style.display = 'none'; return; }
+    var t = null;
+    for (var i = 0; i < TIERS.length; i++) { if (cgpa >= TIERS[i].min) { t = TIERS[i]; break; } }
+    box.style.display = 'block';
+    box.style.background = t.color + '22'; box.style.color = t.color;
+    box.textContent = 'Base tier preview: ' + t.tier + ' (' + t.percent + '%) - extracurricular bonus applied after review';
+  }
+
+  function toggleExtraFields() {
+    document.getElementById('extra-fields').style.display = document.getElementById('p-extra').value === 'none' ? 'none' : 'grid';
+    refreshDocChecklist(); // the sports/extracurricular certificate requirement depends on this
+  }
+
+  function showAlert(msg, type) {
+    var el = document.getElementById('alert');
+    el.textContent = msg;
+    el.className = 'alert ' + type;
+  }
+
+  function refreshDocChecklist() {
+    var category = document.getElementById('p-category').value;
+    var gap = document.getElementById('p-gap').checked;
+    var extracurricular = document.getElementById('p-extra').value;
+    return fetch(BASE + '/api/document-types?category=' + category + '&gap=' + gap + '&extracurricular=' + encodeURIComponent(extracurricular))
+      .then(function(res) { return res.json(); })
+      .then(function(data) { renderDocChecklist(data.documents); })
+      .catch(function(e) { console.error('Could not load document types', e); });
+  }
+
+  // Documents already saved from an earlier submission (kept on resubmit unless replaced),
+  // and the ones an admin explicitly asked the student to re-upload.
+  var existingDocs = {};
+  var flaggedDocs = [];
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderDocChecklist(docs) {
+    // The checklist is re-drawn whenever category / gap / extracurricular changes.
+    // Remember files the student already picked so re-drawing doesn't wipe them.
+    var chosen = {};
+    document.querySelectorAll('#doc-checklist input[type=file]').forEach(function(inp) {
+      if (inp.files && inp.files[0]) chosen[inp.name] = inp.files[0];
+    });
+
+    var wrap = document.getElementById('doc-checklist');
+    wrap.innerHTML = docs.map(function(d) {
+      var ex = existingDocs[d.key];
+      var flagged = flaggedDocs.indexOf(d.key) !== -1;
+      var badge = flagged
+        ? '<span class="doc-req flag">Re-upload needed</span>'
+        : ex ? '<span class="doc-req ok">\u2713 Uploaded</span>'
+        : '<span class="doc-req ' + (d.required ? 'req' : 'opt') + '">' + (d.required ? 'Required' : 'Optional') + '</span>';
+      var note = '';
+      if (ex) {
+        note = '<div class="doc-kept' + (flagged ? ' flag' : '') + '">' +
+          (flagged ? 'The admin asked for a corrected copy of: ' : '\u2713 Already on file \u2014 kept unless you choose a new file: ') +
+          escHtml(ex.originalName) + '</div>';
+      }
+      return '' +
+        '<div class="doc-item ' + (d.required ? 'required' : '') + (flagged ? ' flagged' : ex ? ' kept' : '') + '">' +
+          '<div class="doc-head">' +
+            '<div>' +
+              '<div class="doc-label">' + d.label + '</div>' +
+              '<div class="doc-desc">' + d.description + '</div>' +
+            '</div>' + badge +
+          '</div>' + note +
+          '<div class="file-input">' +
+            '<input type="file" name="' + d.key + '" id="doc-' + d.key + '" accept=".pdf,.jpg,.jpeg,.png" onchange="fileChosen(\'' + d.key + '\')"/>' +
+            '<div class="file-picked" id="picked-' + d.key + '"></div>' +
+          '</div>' +
+        '</div>';
+    }).join('');
+
+    // put back any files the student had already chosen
+    Object.keys(chosen).forEach(function(k) {
+      var inp = document.getElementById('doc-' + k);
+      if (!inp) return;
+      try {
+        var dt = new DataTransfer(); dt.items.add(chosen[k]); inp.files = dt.files; fileChosen(k);
+      } catch (e) { /* very old browser: student just re-picks the file */ }
+    });
+  }
+
+  function fileChosen(key) {
+    var input = document.getElementById('doc-' + key);
+    var picked = document.getElementById('picked-' + key);
+    if (input.files && input.files[0]) {
+      var sizeOk = input.files[0].size <= 5 * 1024 * 1024;
+      picked.style.display = 'block';
+      picked.style.color = sizeOk ? 'var(--success)' : 'var(--error)';
+      picked.textContent = (sizeOk ? '(ok) ' : '(too large) ') + input.files[0].name;
+    } else {
+      picked.style.display = 'none';
+    }
+  }
+
+  function fillForm(p, skipIfSet) {
+    function set(id, val) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (skipIfSet && el.value) return;
+      if (el.type === 'checkbox') el.checked = !!val;
+      else el.value = (val === undefined || val === null) ? '' : val;
+    }
+    set('p-dob', p.dob); set('p-gender', p.gender); set('p-phone', p.phone);
+    set('p-university', p.university); set('p-branch', p.branch); set('p-year', p.year);
+    set('p-degree', p.degree); set('p-cgpa', p.cgpa); set('p-income', p.income);
+    set('p-extra', p.extracurricular || 'none'); set('p-extra-field', p.extraField); set('p-extra-desc', p.extraDesc);
+    set('p-category', p.category || 'General'); set('p-state', p.state); set('p-gap', p.hasEducationGap);
+    if (p.cgpa) previewTier(String(p.cgpa));
+    toggleExtraFields();
+  }
+
+  function init() {
+    document.getElementById('nav-name').textContent = user.name || 'Student';
+    document.getElementById('p-name').value = user.name || '';
+
+    var existingAppCheck = fetch(BASE + '/api/application/me?email=' + encodeURIComponent(user.email))
+      .then(function(r) { return r.json(); })
+      .then(function(appData) {
+        if (appData.application && ['submitted', 'documents_verified', 'approved'].indexOf(appData.application.status) !== -1) {
+          window.location.href = 'dashboard.html';
+          return Promise.reject('redirecting');
+        }
+        if (appData.application) {
+          (appData.application.documents || []).forEach(function(d) { existingDocs[d.docType] = d; });
+          flaggedDocs = (appData.application.documentReview && appData.application.documentReview.flaggedDocs) || [];
+        }
+        if (appData.application && appData.application.profileSnapshot) {
+          fillForm(appData.application.profileSnapshot);
+          showAlert(flaggedDocs.length
+            ? 'The admin asked you to re-upload ' + flaggedDocs.length + ' document(s) \u2014 they are marked in red below. Your other documents are saved, so you can leave them as they are.'
+            : 'Your previous documents are saved. Update your details and replace only the documents that need changing, then resubmit.', 'info');
+        }
+      })
+      .catch(function() { /* no existing application, or redirecting - fine either way */ });
+
+    existingAppCheck.then(function() {
+      return fetch(BASE + '/api/profile/' + encodeURIComponent(user.email))
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(data) { if (data && data.profile) fillForm(data.profile, true); })
+        .catch(function(e) { console.warn('Could not preload profile', e); });
+    }).then(function() {
+      return refreshDocChecklist();
+    }).then(function() {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    });
+  }
+
+  var deadlinePassed = false;
+
+  function loadDeadlineBanner() {
+    fetch(BASE + '/api/settings')
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (!data.applicationDeadline) return;
+        var d = new Date(data.applicationDeadline);
+        var banner = document.getElementById('deadline-banner');
+        if (d < new Date()) {
+          deadlinePassed = true;
+          banner.className = 'alert error';
+          banner.textContent = 'Applications closed on ' + d.toLocaleDateString('en-IN') + '. New submissions and resubmissions are no longer accepted.';
+          var btn = document.getElementById('submit-btn');
+          if (btn) btn.disabled = true;
+        } else {
+          var daysLeft = Math.ceil((d - new Date()) / 86400000);
+          banner.className = 'alert info';
+          banner.textContent = 'Applications close on ' + d.toLocaleDateString('en-IN') + ' \u2014 ' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left.';
+        }
+      })
+      .catch(function() { /* non-critical; server still enforces the deadline */ });
+  }
+  loadDeadlineBanner();
+
+  function submitApplication() {
+    if (deadlinePassed) { showAlert('Applications are closed.', 'error'); return; }
+    document.getElementById('alert').className = 'alert';
+    var btn = document.getElementById('submit-btn');
+
+    var fd = new FormData();
+    fd.append('email', user.email);
+    ['dob','gender','phone','university','branch','year','degree','cgpa','income','category','state'].forEach(function(id) {
+      fd.append(id, document.getElementById('p-' + id).value);
+    });
+    fd.append('extracurricular', document.getElementById('p-extra').value);
+    fd.append('extraField', document.getElementById('p-extra-field').value);
+    fd.append('extraDesc', document.getElementById('p-extra-desc').value);
+    fd.append('hasEducationGap', document.getElementById('p-gap').checked ? 'true' : 'false');
+
+    document.querySelectorAll('#doc-checklist input[type=file]').forEach(function(inp) {
+      if (inp.files && inp.files[0]) fd.append(inp.name, inp.files[0]);
+    });
+
+    var stillFlagged = flaggedDocs.filter(function(k) {
+      var inp = document.getElementById('doc-' + k);
+      return inp && !(inp.files && inp.files[0]);
+    });
+    if (stillFlagged.length) {
+      var names = stillFlagged.map(function(k) {
+        var inp = document.getElementById('doc-' + k);
+        return inp.closest('.doc-item').querySelector('.doc-label').textContent;
+      });
+      showAlert('Please upload a new copy of: ' + names.join(', '), 'error'); return;
+    }
+
+    var cgpaVal = parseFloat(document.getElementById('p-cgpa').value);
+    if (!document.getElementById('p-dob').value || !document.getElementById('p-university').value) {
+      showAlert('Please fill in all required academic fields.', 'error'); return;
+    }
+    if (!isFinite(cgpaVal) || cgpaVal < 0 || cgpaVal > 10) {
+      showAlert('Please enter a valid CGPA between 0 and 10.', 'error'); return;
+    }
+
+    btn.disabled = true; btn.textContent = 'Submitting...';
+    fetch(BASE + '/api/application/submit?email=' + encodeURIComponent(user.email), {
+      method: 'POST',
+      body: fd
+    }).then(function(res) {
+      return res.json().then(function(data) { return { ok: res.ok, data: data }; });
+    }).then(function(result) {
+      if (!result.ok) {
+        showAlert(result.data.error || 'Submission failed.', 'error');
+        btn.disabled = false; btn.textContent = 'Submit Application \u2192';
+        return;
+      }
+      showAlert('Application submitted! Redirecting to your dashboard...', 'success');
+      setTimeout(function() { window.location.href = 'dashboard.html'; }, 1200);
+    }).catch(function(e) {
+      console.error(e);
+      showAlert('Cannot connect to server.', 'error');
+      btn.disabled = false; btn.textContent = 'Submit Application \u2192';
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>

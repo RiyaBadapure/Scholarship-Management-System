@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MeritPath — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" onerror="window.chartJsFailed = true;"></script>
+<style>
+  :root{
+    --gold:#f5c542; --dark:#0a0a12; --dark2:#12121e;
+    --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#e2e8f0; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171; --warn:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 3rem;background:rgba(10,10,18,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);}
+  .logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-right{display:flex;align-items:center;gap:1rem;}
+  .nav-name{color:var(--muted);font-size:0.86rem;}
+  .logout-btn{background:none;border:1.5px solid rgba(255,255,255,0.12);color:var(--muted);padding:0.55rem 1.1rem;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;}
+  .logout-btn:hover{border-color:#f87171;color:#f87171;}
+
+  .main{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:2.5rem 1.5rem 4rem;}
+  .page-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;margin-bottom:0.3rem;}
+  .page-sub{color:var(--muted);font-size:0.92rem;margin-bottom:2rem;}
+
+  .timeline{display:flex;justify-content:space-between;margin-bottom:2.5rem;position:relative;}
+  .timeline:before{content:'';position:absolute;top:14px;left:20px;right:20px;height:2px;background:rgba(255,255,255,0.08);z-index:0;}
+  .tl-step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;flex:1;}
+  .tl-dot{width:30px;height:30px;border-radius:50%;background:var(--dark2);border:2px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:0.8rem;margin-bottom:0.5rem;}
+  .tl-dot.done{background:var(--success);border-color:var(--success);color:#0a0a12;}
+  .tl-dot.active{background:var(--accent);border-color:var(--accent2);color:#fff;}
+  .tl-dot.rejected{background:var(--error);border-color:var(--error);color:#0a0a12;}
+  .tl-label{font-size:0.72rem;color:var(--muted);text-align:center;max-width:80px;}
+
+  .card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:20px;padding:2rem;margin-bottom:1.5rem;}
+  .status-badge{display:inline-block;padding:0.35rem 1rem;border-radius:50px;font-size:0.78rem;font-weight:700;margin-bottom:1rem;}
+
+  .empty-card{text-align:center;padding:3rem 2rem;}
+  .empty-card h3{font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:0.6rem;}
+  .empty-card p{color:var(--muted);margin-bottom:1.5rem;}
+  .cta-btn{display:inline-block;padding:0.85rem 1.8rem;background:linear-gradient(135deg,var(--accent),#6d28d9);color:#fff;border-radius:10px;text-decoration:none;font-weight:600;font-size:0.92rem;}
+
+  .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.2rem;}
+  @media(max-width:600px){.result-grid{grid-template-columns:1fr 1fr;}}
+  .result-box{background:rgba(255,255,255,0.03);border-radius:14px;padding:1.1rem;text-align:center;}
+  .result-val{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;}
+  .result-lbl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-top:0.2rem;}
+
+  .doc-list{margin-top:1.2rem;}
+  .doc-row{display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:0.85rem;}
+  .doc-row:last-child{border-bottom:none;}
+  .doc-row a{color:var(--accent2);text-decoration:none;}
+
+  .remarks-box{background:rgba(255,255,255,0.03);border-left:3px solid var(--accent2);padding:0.9rem 1.1rem;border-radius:0 8px 8px 0;margin-top:1rem;font-size:0.87rem;color:var(--muted);}
+
+  .receipt-box{background:rgba(124,58,237,0.06);border:1px solid rgba(124,58,237,0.2);border-radius:14px;padding:1.2rem 1.4rem;margin-top:1.2rem;}
+  .receipt-box .rb-title{font-weight:700;font-size:0.92rem;margin-bottom:0.3rem;}
+  .receipt-box .rb-sub{color:var(--muted);font-size:0.82rem;margin-bottom:0.9rem;}
+  .receipt-btn{display:inline-block;padding:0.7rem 1.4rem;border-radius:10px;font-weight:700;font-size:0.85rem;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;text-decoration:none;}
+  .receipt-btn.primary{background:linear-gradient(135deg,var(--accent),#6d28d9);color:#fff;}
+  .receipt-btn.primary:disabled{opacity:0.55;cursor:not-allowed;}
+  .receipt-btn.ghost{background:none;border:1.5px solid rgba(255,255,255,0.15);color:var(--muted);}
+  .receipt-id{font-family:monospace;font-weight:700;color:var(--accent2);letter-spacing:0.05em;}
+
+  .loading{display:flex;align-items:center;justify-content:center;height:50vh;color:var(--muted);}
+
+  .bell-wrap{position:relative;}
+  .bell-btn{background:none;border:none;color:var(--muted);font-size:1.15rem;cursor:pointer;position:relative;padding:0.4rem;line-height:1;}
+  .bell-badge{position:absolute;top:-2px;right:-2px;background:var(--error, #f87171);color:#fff;font-size:0.62rem;font-weight:700;border-radius:50%;min-width:16px;height:16px;display:flex;align-items:center;justify-content:center;padding:0 3px;}
+  .bell-dropdown{position:absolute;right:0;top:calc(100% + 10px);width:330px;max-height:420px;overflow-y:auto;background:#14141f;border:1px solid rgba(255,255,255,0.1);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,0.5);z-index:50;display:none;}
+  .bell-dropdown.open{display:block;}
+  .bell-header{display:flex;justify-content:space-between;align-items:center;padding:0.9rem 1.1rem;border-bottom:1px solid rgba(255,255,255,0.07);}
+  .bell-header strong{font-size:0.88rem;}
+  .bell-header a{color:var(--accent2);font-size:0.74rem;text-decoration:none;cursor:pointer;}
+  .notif-item{padding:0.8rem 1.1rem;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;}
+  .notif-item:hover{background:rgba(255,255,255,0.03);}
+  .notif-item.unread{background:rgba(124,58,237,0.06);}
+  .notif-title{font-size:0.83rem;font-weight:700;margin-bottom:0.2rem;}
+  .notif-msg{font-size:0.76rem;color:var(--muted);line-height:1.4;}
+  .notif-time{font-size:0.68rem;color:#64748b;margin-top:0.3rem;}
+  .notif-empty{padding:2rem 1rem;text-align:center;color:var(--muted);font-size:0.82rem;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" onerror="window.chartJsFailed = true;"></script>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="logo">MeritPath</div>
+  <div class="nav-right">
+    <a href="govt-schemes.html" style="color:var(--muted);font-size:0.86rem;text-decoration:none;">Govt. Scholarship Schemes</a>
+    <div class="bell-wrap">
+      <button class="bell-btn" onclick="toggleBell()" aria-label="Notifications">&#128276;<span class="bell-badge" id="bell-badge" style="display:none;">0</span></button>
+      <div class="bell-dropdown" id="bell-dropdown">
+        <div class="bell-header"><strong>Notifications</strong><a onclick="markAllRead()">Mark all read</a></div>
+        <div id="notif-list"><div class="notif-empty">Loading…</div></div>
+      </div>
+    </div>
+    <div class="nav-name" id="nav-name">—</div>
+    <button class="logout-btn" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="main" id="app" style="display:none;">
+  <div class="page-title">My Dashboard</div>
+  <div class="page-sub" id="page-sub">Track your scholarship application here.</div>
+  <div id="content"></div>
+</div>
+
+<div class="loading" id="loading">Loading your dashboard...</div>
+
+<script>
+  var BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+  var user = JSON.parse(sessionStorage.getItem('user') || '{}');
+  if (!user.email) window.location.href = 'auth.html';
+  var currentShortId = null;
+  var currentPreview = null;
+  var docLabels = {};
+  var eligChartInstance = null;
+
+  var STATUS_META = {
+    submitted:          { label: 'Submitted',          color: '#60a5fa', step: 1 },
+    documents_verified: { label: 'Documents Verified',  color: '#fbbf24', step: 2 },
+    approved:           { label: 'Approved',            color: '#34d399', step: 3 },
+    rejected:           { label: 'Rejected',            color: '#f87171', step: -1 }
+  };
+
+  function logout() {
+    sessionStorage.removeItem('user');
+    window.location.href = 'index.html';
+  }
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
+  function renderTimeline(status) {
+    var rejectedAt = null;
+    if (status === 'rejected') rejectedAt = 'unknown'; // we don't know which stage from status alone here
+    var steps = [
+      { key: 'submitted', label: 'Submitted' },
+      { key: 'documents_verified', label: 'Documents Verified' },
+      { key: 'approved', label: 'Approved' }
+    ];
+    var currentStep = STATUS_META[status] ? STATUS_META[status].step : 0;
+    var html = '<div class="timeline">';
+    steps.forEach(function(s, i) {
+      var n = i + 1;
+      var cls = 'tl-dot';
+      var icon = n;
+      if (status === 'rejected') {
+        cls += n === 1 ? ' rejected' : '';
+        icon = n === 1 ? '\u2715' : n;
+      } else if (status === 'approved') {
+        // Approved is a finished, successful state — every step should read as
+        // done (green check), not "in progress" (purple), which is what made
+        // the final step look like it hadn't actually completed.
+        cls += ' done';
+        icon = '\u2713';
+      } else if (n < currentStep) {
+        cls += ' done';
+        icon = '\u2713';
+      } else if (n === currentStep) {
+        cls += ' active';
+      }
+      html += '<div class="tl-step"><div class="' + cls + '">' + icon + '</div><div class="tl-label">' + s.label + '</div></div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderEmpty() {
+    return '' +
+      '<div class="card empty-card">' +
+        '<h3>No application yet</h3>' +
+        '<p>Complete your profile and upload your documents to submit a scholarship application.</p>' +
+        '<a href="profile.html" class="cta-btn">Start Application \u2192</a>' +
+      '</div>';
+  }
+
+  function renderDocs(app) {
+    if (!app.documents || !app.documents.length) return '';
+    var rows = app.documents.map(function(d) {
+      return '<div class="doc-row"><span>' + esc(docLabels[d.docType] || d.docType) + '</span>' +
+        '<a href="' + BASE + '/api/application/me/documents/' + encodeURIComponent(d.docType) + '?email=' + encodeURIComponent(user.email) + '" target="_blank">' + esc(d.originalName) + '</a></div>';
+    }).join('');
+    return '<div class="doc-list"><strong style="font-size:0.85rem;">Submitted Documents</strong>' + rows + '</div>';
+  }
+
+  function renderNextSteps(app) {
+    var r = app.receipt || {};
+    var step2Done = r.requested || r.issued;
+    var step3Done = r.issued;
+    var mk = function(done, text) {
+      return '<li style="display:flex;gap:0.6rem;align-items:flex-start;margin-bottom:0.5rem;">' +
+        '<span style="color:' + (done ? '#34d399' : '#64748b') + ';font-weight:700;">' + (done ? '\u2713' : '\u25CB') + '</span>' +
+        '<span style="color:' + (done ? 'var(--text)' : 'var(--muted)') + ';font-size:0.85rem;">' + text + '</span></li>';
+    };
+    return '<div class="remarks-box" style="border-left-color:var(--accent2);">' +
+      '<strong style="font-size:0.85rem;display:block;margin-bottom:0.6rem;">What happens next</strong>' +
+      '<ul style="list-style:none;margin:0;padding:0;">' +
+        mk(true, 'Your application was reviewed and approved.') +
+        mk(step2Done, 'Request your official receipt / award letter (below) \u2014 an admin verifies your Application ID before issuing it.') +
+        mk(step3Done, 'Download the receipt once it\u2019s issued \u2014 keep it for your records / college.') +
+      '</ul>' +
+    '</div>';
+  }
+
+  function renderReceiptBox(app) {
+    var r = app.receipt || {};
+
+    if (r.issued) {
+      return '<div class="receipt-box">' +
+        '<div class="rb-title">Award Letter / Receipt</div>' +
+        '<div class="rb-sub">Receipt <span class="receipt-id">' + esc(r.receiptNumber || '') + '</span> is ready.</div>' +
+        '<a class="receipt-btn primary" href="' + BASE + '/api/application/me/receipt?email=' + encodeURIComponent(user.email) + '">Download Receipt \u2193</a>' +
+      '</div>';
+    }
+    if (r.requested) {
+      return '<div class="receipt-box">' +
+        '<div class="rb-title">Award Letter / Receipt</div>' +
+        '<div class="rb-sub">Requested \u2014 when you contact the admin, give them the Application ID above so they can verify and issue it. You\u2019ll get an email once it\u2019s ready.</div>' +
+        '<button class="receipt-btn ghost" disabled>Pending admin verification</button>' +
+      '</div>';
+    }
+    return '<div class="receipt-box">' +
+      '<div class="rb-title">Award Letter / Receipt</div>' +
+      '<div class="rb-sub">Need an official receipt for your records? Request it, then give the admin your Application ID above so they can verify and issue it.</div>' +
+      '<button class="receipt-btn primary" id="request-receipt-btn" onclick="requestReceipt(this)">Request Receipt</button>' +
+    '</div>';
+  }
+
+  function requestReceipt(btn) {
+    btn.disabled = true; btn.textContent = 'Requesting...';
+    fetch(BASE + '/api/application/me/request-receipt', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: user.email })
+    })
+      .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, d: d }; }); })
+      .then(function(r) {
+        if (!r.ok) {
+          btn.disabled = false; btn.textContent = 'Request Receipt';
+          alert(r.d.error || 'Could not request receipt.');
+          return;
+        }
+        load(); // re-render with the new pending/issued state
+      })
+      .catch(function() {
+        btn.disabled = false; btn.textContent = 'Request Receipt';
+        alert('Cannot connect to server. Please try again.');
+      });
+  }
+
+  function renderEligibilityChart(app) {
+    var isApproved = app.status === 'approved' && app.decision && app.decision.scholarship;
+    var data = isApproved ? app.decision.scholarship : currentPreview;
+    if (!data || !data.breakdown || !data.breakdown.length) return '';
+
+    var title = isApproved ? 'Your Scholarship Breakdown' : 'Eligibility Preview';
+    var sub = isApproved
+      ? 'How your final award was calculated.'
+      : 'Based on your submitted profile \u2014 the final award is confirmed once an admin approves your application.';
+
+    return '<div style="margin:1.3rem 0;padding:1.2rem 1.4rem;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:14px;">' +
+      '<div style="font-weight:700;font-size:0.9rem;margin-bottom:0.2rem;">' + esc(title) + '</div>' +
+      '<div style="color:var(--muted);font-size:0.78rem;margin-bottom:0.9rem;">' + sub + '</div>' +
+      '<div style="position:relative;height:190px;"><canvas id="elig-chart"></canvas></div>' +
+    '</div>';
+  }
+
+  function drawEligibilityChartNow(app) {
+    var isApproved = app.status === 'approved' && app.decision && app.decision.scholarship;
+    var data = isApproved ? app.decision.scholarship : currentPreview;
+    var el = document.getElementById('elig-chart');
+    if (!el || !data || !data.breakdown || !window.Chart) return;
+
+    if (eligChartInstance) { eligChartInstance.destroy(); eligChartInstance = null; }
+    var labels = data.breakdown.map(function(b) { return b.label; });
+    var values = data.breakdown.map(function(b) { return b.percent; });
+    var colors = ['#a78bfa', '#34d399', '#fbbf24', '#60a5fa'];
+
+    eligChartInstance = new Chart(el.getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{ label: 'Contribution (%)', data: values, backgroundColor: colors, borderRadius: 6, maxBarThickness: 46 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#e2e8f0' } } }
+      }
+    });
+  }
+
+  function renderApp(app) {
+    var meta = STATUS_META[app.status] || { label: app.status, color: '#94a3b8' };
+    var html = '<div class="card">';
+    html += renderTimeline(app.status);
+    html += '<span class="status-badge" style="background:' + meta.color + '22;color:' + meta.color + '">' + meta.label + '</span>';
+    html += '<p style="color:var(--muted);font-size:0.8rem;margin-top:-0.6rem;margin-bottom:1rem;">Application ID: <span class="receipt-id">' + esc(currentShortId || '') + '</span>' +
+      ' &middot; <a href="' + BASE + '/api/application/me/summary-pdf?email=' + encodeURIComponent(user.email) + '" style="color:var(--accent2);text-decoration:none;font-weight:600;">Download Summary PDF \u2193</a></p>';
+
+    html += renderEligibilityChart(app);
+
+    if (app.status === 'submitted') {
+      html += '<p style="color:var(--muted);">Your application and documents are with our team for verification. You will be notified by email once documents are checked.</p>';
+    }
+    if (app.status === 'documents_verified') {
+      html += '<p style="color:var(--muted);">Your documents have been verified. Your application is now awaiting a final scholarship decision.</p>';
+      if (app.documentReview && app.documentReview.remarks) {
+        html += '<div class="remarks-box">Reviewer note: ' + esc(app.documentReview.remarks) + '</div>';
+      }
+    }
+    if (app.status === 'approved' && app.decision && app.decision.scholarship) {
+      var s = app.decision.scholarship;
+      html += '<p style="color:var(--muted);">Congratulations! Your scholarship has been approved.</p>';
+      html += '<div class="result-grid">' +
+        '<div class="result-box"><div class="result-val">' + esc(s.tier) + '</div><div class="result-lbl">Tier</div></div>' +
+        '<div class="result-box"><div class="result-val">' + s.percent + '%</div><div class="result-lbl">Scholarship</div></div>' +
+        '<div class="result-box"><div class="result-val">\u20B9' + s.annualAmount.toLocaleString('en-IN') + '</div><div class="result-lbl">Annual Amount</div></div>' +
+      '</div>';
+      if (s.breakdown && s.breakdown.length) {
+        html += '<div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+          s.breakdown.map(function(b) {
+            return '<span style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);color:var(--accent2);padding:0.3rem 0.7rem;border-radius:50px;font-size:0.72rem;font-weight:600;">' +
+              esc(b.label) + ' +' + b.percent + '%</span>';
+          }).join('') +
+        '</div>';
+      }
+      if (app.decision.remarks) html += '<div class="remarks-box">Note: ' + esc(app.decision.remarks) + '</div>';
+      html += renderNextSteps(app);
+      html += renderReceiptBox(app);
+    }
+    if (app.status === 'rejected') {
+      var stage = app.decision && app.decision.result === 'rejected' ? 'final review' : 'document verification';
+      var remarks = (app.decision && app.decision.remarks) || (app.documentReview && app.documentReview.remarks) || '';
+      html += '<p style="color:var(--muted);">Your application was not approved at the ' + stage + ' stage.</p>';
+      if (remarks) html += '<div class="remarks-box">Reason: ' + esc(remarks) + '</div>';
+      var flagged = (app.documentReview && app.documentReview.flaggedDocs) || [];
+      if (flagged.length && !(app.decision && app.decision.result === 'rejected')) {
+        html += '<div class="remarks-box" style="border-left-color:#f87171;"><strong style="font-size:0.85rem;">Please re-upload:</strong><ul style="margin:0.5rem 0 0 1.1rem;font-size:0.84rem;">' +
+          flagged.map(function(k) { return '<li>' + esc(docLabels[k] || k) + '</li>'; }).join('') +
+          '</ul><div style="margin-top:0.6rem;font-size:0.8rem;color:var(--muted);">Your other documents are saved \u2014 you only need to replace these.</div></div>';
+      }
+      html += '<div style="margin-top:1.3rem;"><a href="profile.html" class="cta-btn">Edit &amp; Resubmit \u2192</a></div>';
+    }
+
+    html += renderDocs(app);
+    html += renderRemarks(app);
+    html += '</div>';
+    return html;
+  }
+
+  function renderRemarks(app) {
+    var items = app.remarks || [];
+    var thread = items.map(function(r) {
+      var isAdmin = r.from === 'admin';
+      return '<div style="margin-bottom:0.7rem;padding:0.6rem 0.8rem;border-radius:10px;max-width:85%;' +
+        (isAdmin ? 'background:rgba(124,58,237,0.1);margin-right:auto;' : 'background:rgba(255,255,255,0.05);margin-left:auto;') + '">' +
+        '<div style="font-size:0.7rem;color:var(--muted);margin-bottom:0.2rem;">' + (isAdmin ? 'Admin' : 'You') + ' \u00b7 ' + new Date(r.at).toLocaleString('en-IN') + '</div>' +
+        '<div style="font-size:0.84rem;">' + esc(r.text) + '</div></div>';
+    }).join('');
+
+    return '<div style="margin-top:1.3rem;border-top:1px solid rgba(255,255,255,0.07);padding-top:1.1rem;">' +
+      '<div style="font-weight:700;font-size:0.88rem;margin-bottom:0.8rem;">Messages</div>' +
+      '<div style="max-height:260px;overflow-y:auto;margin-bottom:0.8rem;">' + (thread || '<div style="color:var(--muted);font-size:0.8rem;">No messages yet. Ask a question if you need help with your application.</div>') + '</div>' +
+      '<div style="display:flex;gap:0.6rem;">' +
+        '<input id="remark-input" placeholder="Type a message..." style="flex:1;background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:10px;padding:0.6rem 0.9rem;color:var(--text);font-family:\'DM Sans\',sans-serif;font-size:0.85rem;"/>' +
+        '<button class="receipt-btn primary" onclick="sendRemark(this)">Send</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function sendRemark(btn) {
+    var input = document.getElementById('remark-input');
+    var text = (input.value || '').trim();
+    if (!text) return;
+    btn.disabled = true;
+    fetch(BASE + '/api/application/me/remarks', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: user.email, text: text })
+    })
+      .then(function(res) { return res.json().then(function(d) { return { ok: res.ok, d: d }; }); })
+      .then(function(r) {
+        btn.disabled = false;
+        if (!r.ok) { alert(r.d.error || 'Could not send message.'); return; }
+        load();
+      })
+      .catch(function() { btn.disabled = false; alert('Cannot connect to server.'); });
+  }
+
+  function load() {
+    document.getElementById('nav-name').textContent = user.name || 'Student';
+    fetch(BASE + '/api/application/me?email=' + encodeURIComponent(user.email))
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        currentShortId = data.shortId || null;
+        currentPreview = data.preview || null;
+        docLabels = data.docLabels || {};
+        document.getElementById('content').innerHTML = data.application ? renderApp(data.application) : renderEmpty();
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        if (data.application) drawEligibilityChartNow(data.application);
+      })
+      .catch(function(e) {
+        document.getElementById('content').innerHTML = '<div class="card"><p style="color:var(--error);">Could not load your dashboard. Please refresh.</p></div>';
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+      });
+  }
+
+  // ---- Notification Center ----
+  function timeAgo(dateStr) {
+    var diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    return Math.floor(diff / 86400) + 'd ago';
+  }
+
+  function loadNotifications() {
+    fetch(BASE + '/api/notifications?email=' + encodeURIComponent(user.email))
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var badge = document.getElementById('bell-badge');
+        var count = data.unreadCount || 0;
+        badge.style.display = count > 0 ? 'flex' : 'none';
+        badge.textContent = count > 9 ? '9+' : String(count);
+
+        var list = document.getElementById('notif-list');
+        var items = data.notifications || [];
+        if (!items.length) {
+          list.innerHTML = '<div class="notif-empty">No notifications yet.</div>';
+          return;
+        }
+        list.innerHTML = items.map(function(n) {
+          return '<div class="notif-item' + (n.read ? '' : ' unread') + '" onclick="openNotification(\'' + n._id + '\', ' + JSON.stringify(n.link || '') + ')">' +
+            '<div class="notif-title">' + esc(n.title) + '</div>' +
+            '<div class="notif-msg">' + esc(n.message || '') + '</div>' +
+            '<div class="notif-time">' + timeAgo(n.createdAt) + '</div>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(function() { /* silent — notifications are a non-critical enhancement */ });
+  }
+
+  function toggleBell() {
+    var dd = document.getElementById('bell-dropdown');
+    dd.classList.toggle('open');
+    if (dd.classList.contains('open')) loadNotifications();
+  }
+
+  document.addEventListener('click', function(e) {
+    var wrap = document.querySelector('.bell-wrap');
+    if (wrap && !wrap.contains(e.target)) document.getElementById('bell-dropdown').classList.remove('open');
+  });
+
+  function openNotification(id, link) {
+    fetch(BASE + '/api/notifications/' + id + '/read', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: user.email })
+    }).then(function() { loadNotifications(); });
+    if (link) window.location.href = link;
+  }
+
+  function markAllRead() {
+    fetch(BASE + '/api/notifications/mark-all-read', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email: user.email })
+    }).then(function() { loadNotifications(); });
+  }
+
+  load();
+  loadNotifications();
+  setInterval(loadNotifications, 30000); // light poll so the badge updates without a full refresh
+</script>
+</body>
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MeritPath — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" onerror="window.chartJsFailed = true;"></script>
+<style>
+  :root{
+    --gold:#f5c542; --dark:#0a0a12; --dark2:#12121e;
+    --accent:#7c3aed; --accent2:#a78bfa;
+    --text:#e2e8f0; --muted:#94a3b8;
+    --success:#34d399; --error:#f87171; --warn:#fbbf24;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(124,58,237,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,0.04) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;}
+
+  nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:1.1rem 3rem;background:rgba(10,10,18,0.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);}
+  .logo{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:900;background:linear-gradient(135deg,var(--gold),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .nav-right{display:flex;align-items:center;gap:1.2rem;}
+  .nav-info{color:var(--muted);font-size:0.86rem;}
+  .nav-info span{color:var(--accent2);font-weight:600;}
+  .logout-btn{background:none;border:1.5px solid rgba(255,255,255,0.12);color:var(--muted);padding:0.55rem 1.1rem;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.85rem;cursor:pointer;}
+  .logout-btn:hover{border-color:#f87171;color:#f87171;}
+
+  .main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:2.5rem 2rem 4rem;}
+  .page-title{font-family:'Playfair Display',serif;font-size:2.1rem;font-weight:900;margin-bottom:0.3rem;}
+  .page-sub{color:var(--muted);font-size:0.92rem;margin-bottom:2rem;}
+
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.2rem;margin-bottom:2rem;}
+  .stat-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:1.4rem;}
+  .stat-val{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;}
+  .stat-label{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-top:0.2rem;}
+
+  .tabs{display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+  .tab{padding:0.55rem 1.1rem;border-radius:50px;font-size:0.82rem;font-weight:600;cursor:pointer;border:1px solid rgba(255,255,255,0.1);color:var(--muted);background:rgba(255,255,255,0.02);}
+  .tab.active{background:rgba(124,58,237,0.18);border-color:rgba(124,58,237,0.4);color:var(--accent2);}
+
+  .table-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:1.8rem;overflow-x:auto;}
+  .table-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.2rem;flex-wrap:wrap;gap:1rem;}
+  .table-title h3{font-family:'Playfair Display',serif;font-size:1.15rem;}
+  .refresh-btn{background:rgba(124,58,237,0.12);color:var(--accent2);border:1px solid rgba(124,58,237,0.25);padding:0.5rem 1rem;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.82rem;font-weight:600;cursor:pointer;}
+  .tier-select{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);color:var(--text);padding:0.5rem 0.8rem;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:0.82rem;}
+  .tier-select option{background:var(--dark2);color:var(--text);}
+
+  .charts-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:1.2rem;margin-bottom:2rem;}
+  @media(max-width:860px){.charts-grid{grid-template-columns:1fr;}}
+  .chart-card{background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.07);border-radius:18px;padding:1.5rem;}
+  .chart-card h3{font-family:'Playfair Display',serif;font-size:1.05rem;margin-bottom:1rem;}
+  .chart-wrap{position:relative;height:260px;}
+
+  table{width:100%;border-collapse:collapse;min-width:760px;}
+  th{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);padding:0.7rem 0.9rem;text-align:left;border-bottom:1px solid rgba(255,255,255,0.07);white-space:nowrap;}
+  td{padding:0.8rem 0.9rem;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.85rem;white-space:nowrap;}
+  tr:last-child td{border-bottom:none;}
+  .status-badge{padding:0.22rem 0.65rem;border-radius:50px;font-size:0.72rem;font-weight:700;display:inline-block;}
+  .review-btn{background:rgba(124,58,237,0.12);color:var(--accent2);border:1px solid rgba(124,58,237,0.25);padding:0.4rem 0.9rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.78rem;font-weight:600;cursor:pointer;text-decoration:none;}
+  .empty-state{text-align:center;color:var(--muted);padding:3rem 1rem;font-size:0.9rem;}
+
+  .loading{display:flex;align-items:center;justify-content:center;height:40vh;flex-direction:column;gap:1rem;color:var(--muted);}
+  .spinner{width:40px;height:40px;border:3px solid rgba(124,58,237,0.2);border-top:3px solid var(--accent2);border-radius:50%;animation:spin 0.8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<nav>
+  <div class="logo">MeritPath <span style="font-size:0.7rem;color:var(--muted);font-weight:400;">/ Admin</span></div>
+  <div class="nav-right">
+    <div class="nav-info">Signed in as <span id="admin-email">—</span></div>
+    <button class="logout-btn" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="main" id="app" style="display:none;">
+  <div class="page-title">Admin Dashboard</div>
+  <div class="page-sub">Review and manage every scholarship application.</div>
+
+  <div class="chart-card" style="margin-bottom:1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h3 style="margin-bottom:0.2rem;">Application Deadline</h3>
+      <div id="deadline-status" style="color:var(--muted);font-size:0.82rem;">Loading…</div>
+    </div>
+    <div style="display:flex;gap:0.6rem;align-items:center;">
+      <input type="date" id="deadline-input" class="tier-select" style="padding:0.55rem 0.8rem;"/>
+      <button class="refresh-btn" onclick="saveDeadline()">Save</button>
+      <button class="refresh-btn" onclick="clearDeadline()" style="color:#f87171;border-color:rgba(248,113,113,0.3);">Clear</button>
+    </div>
+  </div>
+
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card"><div class="stat-val" id="stat-total">—</div><div class="stat-label">Total Applications</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-submitted">—</div><div class="stat-label">Awaiting Doc Review</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-verified">—</div><div class="stat-label">Awaiting Decision</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-approved">—</div><div class="stat-label">Approved</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-rejected">—</div><div class="stat-label">Rejected</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-disbursed">—</div><div class="stat-label">Total Disbursed</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-approval-rate">—</div><div class="stat-label">Approval Rate</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Applications per Month</h3>
+      <div class="chart-wrap"><canvas id="chart-monthly"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>By Status</h3>
+      <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-grid" style="grid-template-columns:1fr 1.3fr;">
+    <div class="chart-card">
+      <h3>Scholarship Tier Distribution</h3>
+      <div class="chart-wrap"><canvas id="chart-tiers"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Approved vs Rejected</h3>
+      <div class="chart-wrap"><canvas id="chart-outcome"></canvas></div>
+    </div>
+  </div>
+  <div class="charts-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="chart-card">
+      <h3>Category Distribution</h3>
+      <div class="chart-wrap"><canvas id="chart-category"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Rejection Stage &amp; Bonus Programs</h3>
+      <div class="chart-wrap"><canvas id="chart-insights"></canvas></div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-status="all" onclick="setTab('all')">All</div>
+    <div class="tab" data-status="submitted" onclick="setTab('submitted')">Submitted</div>
+    <div class="tab" data-status="documents_verified" onclick="setTab('documents_verified')">Documents Verified</div>
+    <div class="tab" data-status="approved" onclick="setTab('approved')">Approved</div>
+    <div class="tab" data-status="rejected" onclick="setTab('rejected')">Rejected</div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-title">
+      <h3>Applications</h3>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <select id="tier-filter" class="tier-select" onchange="loadApplications()">
+          <option value="all">All tiers</option>
+        </select>
+        <button class="refresh-btn" onclick="exportCsv()">⬇ Export CSV</button>
+        <button class="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+      </div>
+    </div>
+    <div id="table-wrap"></div>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p>Checking admin session...</p>
+</div>
+
+<script>
+  var BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
+  var currentTab = 'all';
+  var STATUS_META = {
+    submitted:          { label: 'Submitted',          color: '#60a5fa' },
+    documents_verified: { label: 'Documents Verified',  color: '#fbbf24' },
+    approved:           { label: 'Approved',            color: '#34d399' },
+    rejected:           { label: 'Rejected',            color: '#f87171' }
+  };
+  // Mirrors lib/scholarship.js TIERS — used only to populate the filter dropdown.
+  var TIER_NAMES = ['Platinum Scholar', 'Gold Scholar', 'Silver Scholar', 'Merit Excellence', 'Merit Honor', 'Merit Award', 'Merit Support'];
+
+  var TIER_COLORS = {
+    'Platinum Scholar': '#a78bfa', 'Gold Scholar': '#fbbf24', 'Silver Scholar': '#94a3b8',
+    'Merit Excellence': '#34d399', 'Merit Honor': '#60a5fa', 'Merit Award': '#fb923c',
+    'Merit Support': '#f472b6', 'Not Eligible': '#ef4444'
+  };
+  var charts = {}; // keyed by canvas id, so Refresh can destroy+recreate instead of stacking
+
+  function hexToRgba(hex, alpha) {
+    var c = hex.replace('#', '');
+    if (c.length === 3) c = c.split('').map(function(ch) { return ch + ch; }).join('');
+    var r = parseInt(c.substring(0, 2), 16), g = parseInt(c.substring(2, 4), 16), b = parseInt(c.substring(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  // Subtle top-to-bottom fade per bar, instead of one flat colour — reads
+  // much closer to a real analytics dashboard than solid fills.
+  function verticalBarGradient(ctx, chartArea, hex) {
+    if (!chartArea) return hex;
+    var g = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+    g.addColorStop(0, hex);
+    g.addColorStop(1, hexToRgba(hex, 0.35));
+    return g;
+  }
+
+  function horizontalBarGradient(ctx, chartArea, hex) {
+    if (!chartArea) return hex;
+    var g = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
+    g.addColorStop(0, hexToRgba(hex, 0.55));
+    g.addColorStop(1, hex);
+    return g;
+  }
+
+  if (window.Chart) {
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+    Chart.defaults.animation.duration = 850;
+    Chart.defaults.animation.easing = 'easeOutQuart';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#17172a';
+    Chart.defaults.plugins.tooltip.titleColor = '#f1f5f9';
+    Chart.defaults.plugins.tooltip.titleFont = { family: "'DM Sans', sans-serif", weight: '600', size: 12 };
+    Chart.defaults.plugins.tooltip.bodyColor = '#cbd5e1';
+    Chart.defaults.plugins.tooltip.bodyFont = { family: "'DM Sans', sans-serif", size: 12 };
+    Chart.defaults.plugins.tooltip.borderColor = 'rgba(124,58,237,0.45)';
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.padding = 10;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
+    Chart.defaults.plugins.tooltip.displayColors = false;
+
+    // Draws the value above/beside each bar or point — small touch that makes
+    // the chart readable at a glance instead of needing to hover every bar.
+    Chart.register({
+      id: 'valueLabels',
+      afterDatasetsDraw: function(chart) {
+        var opt = (chart.options.plugins && chart.options.plugins.valueLabels) || {};
+        if (opt.enabled === false) return;
+        var ctx = chart.ctx;
+        chart.data.datasets.forEach(function(dataset, di) {
+          var meta = chart.getDatasetMeta(di);
+          if (meta.hidden) return;
+          meta.data.forEach(function(el, i) {
+            var value = dataset.data[i];
+            if (value === undefined || value === null || value === 0) return;
+            ctx.save();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = "600 11px 'DM Sans', sans-serif";
+            if (chart.options.indexAxis === 'y') {
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(value, el.x + 10, el.y);
+            } else {
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'bottom';
+              ctx.fillText(value, el.x, el.y - 6);
+            }
+            ctx.restore();
+          });
+        });
+      }
+    });
+
+    // Total count in the middle of the tier doughnut, like a real KPI widget.
+    Chart.register({
+      id: 'centerTotal',
+      afterDraw: function(chart) {
+        var opt = (chart.options.plugins && chart.options.plugins.centerTotal) || {};
+        if (chart.config.type !== 'doughnut' || !opt.enabled) return;
+        var ctx = chart.ctx;
+        var total = chart.data.datasets[0].data.reduce(function(a, b) { return a + b; }, 0);
+        var cx = (chart.chartArea.left + chart.chartArea.right) / 2;
+        var cy = (chart.chartArea.top + chart.chartArea.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = "800 26px 'Playfair Display', serif";
+        ctx.fillText(total, cx, cy - 9);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = "600 10px 'DM Sans', sans-serif";
+        ctx.fillText('APPROVED', cx, cy + 13);
+        ctx.restore();
+      }
+    });
+  }
+
+  function drawChart(canvasId, config) {
+    var el = document.getElementById(canvasId);
+    if (!el || !window.Chart) return;
+    if (charts[canvasId]) charts[canvasId].destroy();
+    charts[canvasId] = new Chart(el.getContext('2d'), config);
+  }
+
+  function showChartsUnavailable() {
+    document.querySelectorAll('.chart-wrap').forEach(function(wrap) {
+      wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:0.82rem;text-align:center;padding:0 1rem;">' +
+        'Could not load the charting library from the CDN.<br>Check your internet connection or try disabling any ad-blocker for this page, then refresh.</div>';
+    });
+  }
+
+  function renderCharts(s) {
+    if (window.chartJsFailed || !window.Chart) {
+      console.warn('Chart.js did not load — charts will not render. Check network/ad-blocker.');
+      showChartsUnavailable();
+      return;
+    }
+
+    // ---- Applications per month: smooth filled area, not a flat bar ----
+    var monthly = s.monthlyApplications || [];
+    var monthlyEl = document.getElementById('chart-monthly');
+    var monthlyCtx = monthlyEl.getContext('2d');
+    var areaGradient = monthlyCtx.createLinearGradient(0, 0, 0, 260);
+    areaGradient.addColorStop(0, 'rgba(167,139,250,0.45)');
+    areaGradient.addColorStop(1, 'rgba(167,139,250,0.02)');
+    drawChart('chart-monthly', {
+      type: 'line',
+      data: {
+        labels: monthly.map(function(m) { return m.label; }),
+        datasets: [{
+          label: 'Applications',
+          data: monthly.map(function(m) { return m.count; }),
+          borderColor: '#a78bfa',
+          backgroundColor: areaGradient,
+          borderWidth: 3,
+          fill: true,
+          tension: 0.42,
+          pointRadius: 4,
+          pointHoverRadius: 7,
+          pointBackgroundColor: '#0f0f1a',
+          pointBorderColor: '#a78bfa',
+          pointBorderWidth: 2.5,
+          pointHoverBackgroundColor: '#a78bfa',
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          x: { grid: { display: false } }
+        },
+        interaction: { intersect: false, mode: 'index' }
+      }
+    });
+
+    // ---- By status: gradient-filled vertical bars ----
+    var byStatus = s.byStatus || {};
+    var statusColors = ['#60a5fa', '#fbbf24', '#34d399', '#f87171'];
+    var statusEl = document.getElementById('chart-status');
+    var statusCtx = statusEl.getContext('2d');
+    drawChart('chart-status', {
+      type: 'bar',
+      data: {
+        labels: ['Submitted', 'Docs Verified', 'Approved', 'Rejected'],
+        datasets: [{
+          label: 'Applications',
+          data: [byStatus.submitted || 0, byStatus.documents_verified || 0, byStatus.approved || 0, byStatus.rejected || 0],
+          backgroundColor: function(context) {
+            return verticalBarGradient(statusCtx, context.chart.chartArea, statusColors[context.dataIndex]);
+          },
+          hoverBackgroundColor: statusColors,
+          borderRadius: { topLeft: 8, topRight: 8 },
+          borderSkipped: false,
+          maxBarThickness: 52
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // ---- Tier distribution: doughnut with centre total + % in legend ----
+    var tierCounts = s.tierCounts || {};
+    var tierLabels = Object.keys(tierCounts).filter(function(t) { return tierCounts[t] > 0; });
+    var tierColors = tierLabels.map(function(t) { return TIER_COLORS[t] || '#a78bfa'; });
+    var tiersConfig = {
+      type: 'doughnut',
+      data: {
+        labels: tierLabels,
+        datasets: [{
+          data: tierLabels.map(function(t) { return tierCounts[t]; }),
+          backgroundColor: tierColors,
+          hoverOffset: 10,
+          borderColor: '#0a0a12',
+          borderWidth: 3,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        cutout: '68%',
+        plugins: {
+          valueLabels: { enabled: false },
+          centerTotal: { enabled: true },
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 10, boxHeight: 10, padding: 14, font: { size: 11 },
+              generateLabels: function(chart) {
+                var ds = chart.data.datasets[0];
+                var total = ds.data.reduce(function(a, b) { return a + b; }, 0) || 1;
+                return chart.data.labels.map(function(label, i) {
+                  var pct = Math.round((ds.data[i] / total) * 100);
+                  return { text: label + '  \u00b7  ' + pct + '%', fillStyle: ds.backgroundColor[i], strokeStyle: ds.backgroundColor[i], fontColor: '#e2e8f0', index: i };
+                });
+              }
+            }
+          }
+        }
+      }
+    };
+    drawChart('chart-tiers', tiersConfig);
+
+    // ---- Approved vs Rejected: horizontal bars with a trailing gradient ----
+    var outcomeEl = document.getElementById('chart-outcome');
+    var outcomeCtx = outcomeEl.getContext('2d');
+    var outcomeColors = ['#34d399', '#f87171'];
+    drawChart('chart-outcome', {
+      type: 'bar',
+      data: {
+        labels: ['Approved', 'Rejected'],
+        datasets: [{
+          label: 'Applications',
+          data: [byStatus.approved || 0, byStatus.rejected || 0],
+          backgroundColor: function(context) {
+            return horizontalBarGradient(outcomeCtx, context.chart.chartArea, outcomeColors[context.dataIndex]);
+          },
+          hoverBackgroundColor: outcomeColors,
+          borderRadius: 10,
+          maxBarThickness: 46
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { grid: { display: false } }
+        }
+      }
+    });
+
+    // ---- Category distribution ----
+    var catCounts = s.categoryCounts || {};
+    var catLabels = Object.keys(catCounts);
+    drawChart('chart-category', {
+      type: 'bar',
+      data: {
+        labels: catLabels,
+        datasets: [{ label: 'Applications', data: catLabels.map(function(c) { return catCounts[c]; }), backgroundColor: '#60a5fa', borderRadius: 6, maxBarThickness: 44 }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+
+    // ---- Rejection stage + bonus-program usage, side by side ----
+    var bonus = s.bonusTotals || { sports: 0, govt: 0 };
+    drawChart('chart-insights', {
+      type: 'bar',
+      data: {
+        labels: ['Rejected at Docs', 'Rejected at Decision', 'Sports Bonus Used', 'Govt Scheme Used'],
+        datasets: [{
+          label: 'Count',
+          data: [s.rejectedAtDocs || 0, s.rejectedAtDecision || 0, bonus.sports || 0, bonus.govt || 0],
+          backgroundColor: ['#fbbf24', '#f87171', '#34d399', '#a78bfa'],
+          borderRadius: 6, maxBarThickness: 40
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+      }
+    });
+  }
+
+  function loadDeadline() {
+    fetch(BASE + '/api/settings')
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        var statusEl = document.getElementById('deadline-status');
+        var input = document.getElementById('deadline-input');
+        if (!data.applicationDeadline) {
+          statusEl.textContent = 'No deadline set \u2014 applications are open indefinitely.';
+          input.value = '';
+          return;
+        }
+        var d = new Date(data.applicationDeadline);
+        input.value = d.toISOString().slice(0, 10);
+        var now = new Date();
+        if (d < now) {
+          statusEl.innerHTML = '<span style="color:#f87171;">Closed</span> since ' + d.toLocaleDateString('en-IN');
+        } else {
+          var daysLeft = Math.ceil((d - now) / 86400000);
+          statusEl.innerHTML = '<span style="color:#34d399;">Open</span> \u2014 closes ' + d.toLocaleDateString('en-IN') + ' (' + daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left)';
+        }
+      });
+  }
+
+  function saveDeadline() {
+    var val = document.getElementById('deadline-input').value;
+    if (!val) { alert('Pick a date first, or use Clear to remove the deadline.'); return; }
+    fetch(BASE + '/api/admin/settings', {
+      method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ applicationDeadline: val })
+    }).then(function(res) { return res.json(); }).then(function() { loadDeadline(); });
+  }
+
+  function clearDeadline() {
+    fetch(BASE + '/api/admin/settings', {
+      method: 'POST', credentials: 'include', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ applicationDeadline: null })
+    }).then(function(res) { return res.json(); }).then(function() { loadDeadline(); });
+  }
+
+  function populateTierFilter() {
+    var sel = document.getElementById('tier-filter');
+    TIER_NAMES.forEach(function(t) {
+      var opt = document.createElement('option');
+      opt.value = t; opt.textContent = t;
+      sel.appendChild(opt);
+    });
+  }
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+
+  function setTab(status) {
+    currentTab = status;
+    document.querySelectorAll('.tab').forEach(function(t) {
+      t.classList.toggle('active', t.getAttribute('data-status') === status);
+    });
+    loadApplications();
+  }
+
+  function checkSession() {
+    fetch(BASE + '/api/admin/me', { credentials: 'include' })
+      .then(function(res) {
+        if (!res.ok) { window.location.href = 'admin-login.html'; return Promise.reject(); }
+        return res.json();
+      })
+      .then(function(data) {
+        document.getElementById('admin-email').textContent = data.email;
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
+        populateTierFilter();
+        loadDeadline();
+        loadAll();
+      })
+      .catch(function() { /* already redirected */ });
+  }
+
+  function loadAll() {
+    loadStats();
+    loadApplications();
+  }
+
+  function loadStats() {
+    fetch(BASE + '/api/admin/stats', { credentials: 'include' })
+      .then(function(res) { return res.ok ? res.json() : Promise.reject(res.status); })
+      .then(function(s) {
+        document.getElementById('stat-total').textContent = s.totalApplications;
+        document.getElementById('stat-submitted').textContent = (s.byStatus && s.byStatus.submitted) || 0;
+        document.getElementById('stat-verified').textContent = (s.byStatus && s.byStatus.documents_verified) || 0;
+        document.getElementById('stat-approved').textContent = (s.byStatus && s.byStatus.approved) || 0;
+        document.getElementById('stat-rejected').textContent = (s.byStatus && s.byStatus.rejected) || 0;
+        document.getElementById('stat-disbursed').textContent = '\u20B9' + (s.totalAnnualDisbursed || 0).toLocaleString('en-IN');
+        document.getElementById('stat-approval-rate').textContent = s.approvalRate != null ? s.approvalRate + '%' : '—';
+        renderCharts(s);
+      })
+      .catch(function(status) { if (status === 401) window.location.href = 'admin-login.html'; });
+  }
+
+  function loadApplications() {
+    var tier = document.getElementById('tier-filter').value;
+    fetch(BASE + '/api/admin/applications?status=' + currentTab, { credentials: 'include' })
+      .then(function(res) { return res.ok ? res.json() : Promise.reject(res.status); })
+      .then(function(data) {
+        var apps = data.applications || [];
+        if (tier !== 'all') apps = apps.filter(function(a) { return a.scholarship && a.scholarship.tier === tier; });
+        renderTable(apps);
+      })
+      .catch(function(status) { if (status === 401) window.location.href = 'admin-login.html'; });
+  }
+
+  function exportCsv() {
+    var tier = document.getElementById('tier-filter').value;
+    var url = BASE + '/api/admin/applications/export.csv?status=' + encodeURIComponent(currentTab) + '&tier=' + encodeURIComponent(tier);
+    window.location.href = url; // same-origin GET, carries the admin session cookie
+  }
+
+  function renderTable(apps) {
+    var wrap = document.getElementById('table-wrap');
+    if (!apps.length) {
+      wrap.innerHTML = '<div class="empty-state">No applications in this category.</div>';
+      return;
+    }
+    wrap.innerHTML = '<table><thead><tr>' +
+      '<th>Name</th><th>Email</th><th>Category</th><th>CGPA</th><th>Status</th><th>Submitted</th><th></th>' +
+      '</tr></thead><tbody>' +
+      apps.map(function(a) {
+        var meta = STATUS_META[a.status] || { label: a.status, color: '#94a3b8' };
+        return '<tr>' +
+          '<td>' + esc(a.studentName) + '</td>' +
+          '<td>' + esc(a.studentEmail) + '</td>' +
+          '<td>' + esc(a.category || '—') + '</td>' +
+          '<td>' + (a.cgpa != null ? a.cgpa : '—') + '</td>' +
+          '<td><span class="status-badge" style="background:' + meta.color + '22;color:' + meta.color + '">' + meta.label + '</span></td>' +
+          '<td>' + (a.submittedAt ? new Date(a.submittedAt).toLocaleDateString('en-IN') : '—') + '</td>' +
+          '<td><a class="review-btn" href="admin-review.html?id=' + a.id + '">Review \u2192</a></td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table>';
+  }
+
+  function logout() {
+    fetch(BASE + '/api/admin/logout', { method: 'POST', credentials: 'include' })
+      .catch(function() {})
+      .then(function() { window.location.href = 'admin-login.html'; });
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
