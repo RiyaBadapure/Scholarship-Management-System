@@ -17,18 +17,25 @@ function escHtml(str) {
 const PLACEHOLDER_VALUES = [
   'your-gmail-address@gmail.com', 'your16characterapppassword',
   'your-brevo-smtp-login', 'your-brevo-smtp-key', 'your-verified-sender@example.com',
+  'your-brevo-api-key',
 ];
 const isPlaceholder = (v) => !v || PLACEHOLDER_VALUES.includes(String(v).trim());
 
-// Two ways to send, picked by .env:
-//   SMTP_HOST set  -> any SMTP provider (Brevo, Mailjet, Resend, ...) — no Gmail / 2-Step needed
-//   otherwise      -> Gmail with an App Password (needs 2-Step Verification)
+// Three ways to send, picked by .env, checked in this order:
+//   BREVO_API_KEY set -> Brevo's HTTPS API (recommended — works even when a host
+//                         blocks outbound SMTP ports, since it's plain HTTPS)
+//   SMTP_HOST set      -> any SMTP provider (Brevo, Mailjet, Resend, ...) via raw SMTP
+//   otherwise           -> Gmail with an App Password (needs 2-Step Verification)
+function usingBrevoApi() {
+  return !isPlaceholder(process.env.BREVO_API_KEY);
+}
 function usingSmtp() {
   return !!(process.env.SMTP_HOST || '').trim();
 }
 
 // The address shown in the "From" line of every email.
 function getFromAddress() {
+  if (usingBrevoApi()) return (process.env.EMAIL_FROM || '').trim();
   const v = usingSmtp()
     ? process.env.EMAIL_FROM || process.env.EMAIL_USER
     : process.env.EMAIL_USER;
@@ -57,6 +64,9 @@ function getTransportConfig() {
 }
 
 function isEmailConfigured() {
+  if (usingBrevoApi()) {
+    return !isPlaceholder(process.env.BREVO_API_KEY) && !isPlaceholder(getFromAddress());
+  }
   if (usingSmtp()) {
     return !isPlaceholder(process.env.SMTP_USER) && !isPlaceholder(process.env.SMTP_PASS) && !isPlaceholder(getFromAddress());
   }
@@ -66,7 +76,7 @@ function isEmailConfigured() {
 let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
-  if (!isEmailConfigured()) return null;
+  if (!isEmailConfigured() || usingBrevoApi()) return null; // Brevo API path doesn't use nodemailer
   transporter = nodemailer.createTransport(getTransportConfig());
   return transporter;
 }
@@ -82,6 +92,12 @@ async function verifyMailer() {
     );
     return { ok: false, reason: 'not-configured' };
   }
+  if (usingBrevoApi()) {
+    // The Brevo HTTPS API has no cheap "verify" call, so we just confirm the
+    // key/sender look present. A bad key will surface on the first real send.
+    console.log(`✅ Email ready — messages will be sent from ${getFromAddress()} via Brevo API`);
+    return { ok: true };
+  }
   try {
     await getTransporter().verify();
     console.log(`✅ Email ready — messages will be sent from ${getFromAddress()}${usingSmtp() ? ` via ${process.env.SMTP_HOST.trim()}` : ''}`);
@@ -94,7 +110,8 @@ async function verifyMailer() {
         : 'Gmail rejected the login. Use a 16-character App Password (not your normal Gmail password). ' +
           'It requires 2-Step Verification: https://myaccount.google.com/apppasswords';
     } else if (['ENOTFOUND','EDNS','ETIMEDOUT','ECONNECTION','ESOCKET'].includes(err.code)) {
-      hint = 'Could not reach the mail server. Check your internet connection / firewall and SMTP_HOST / SMTP_PORT.';
+      hint = 'Could not reach the mail server. Check your internet connection / firewall and SMTP_HOST / SMTP_PORT. ' +
+        'If this keeps happening on a cloud host, consider switching to BREVO_API_KEY (HTTPS-based) instead of SMTP_HOST.';
     }
     console.error(`\n❌ Email setup problem: ${hint}\n`);
     transporter = null; // allow a retry after the .env is fixed and the server restarted
@@ -102,13 +119,53 @@ async function verifyMailer() {
   }
 }
 
+async function sendViaBrevoApi({ to, subject, html }) {
+  let res;
+  try {
+    res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': process.env.BREVO_API_KEY.trim(),
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: APP_NAME, email: getFromAddress() },
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+      }),
+    });
+  } catch (err) {
+    // Network-level failure (DNS, no connectivity, etc.) rather than an HTTP error response.
+    return { sent: false, error: `Could not reach Brevo's API: ${err.message}` };
+  }
+  if (res.ok) return { sent: true };
+  let message = `Brevo API responded ${res.status}`;
+  try {
+    const body = await res.json();
+    if (body && body.message) message = body.message;
+  } catch (_) { /* ignore unparsable body */ }
+  return { sent: false, error: message };
+}
+
 async function sendMail({ to, subject, html, logLabel }) {
-  const t = getTransporter();
-  if (!t) {
+  if (!isEmailConfigured()) {
     if (logLabel) console.warn(`📭 ${logLabel} → ${to} NOT sent (email not configured)`);
     return { sent: false, error: 'Email is not configured on the server' };
   }
 
+  if (usingBrevoApi()) {
+    const result = await sendViaBrevoApi({ to, subject, html });
+    if (result.sent) {
+      if (logLabel) console.log(`📧 ${logLabel} sent → ${to}`);
+    } else {
+      console.error(`❌ ${logLabel || 'Email'} failed to send to ${to}: ${result.error}`);
+    }
+    return result;
+  }
+
+  const t = getTransporter();
   try {
     await t.sendMail({
       from: `"${APP_NAME}" <${getFromAddress()}>`,
